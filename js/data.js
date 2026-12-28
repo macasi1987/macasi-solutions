@@ -9,10 +9,10 @@ export const DISCIPLINES = [
     statusLabel: 'OPERATIONAL',
     statusColor: '#10b981',
     image: './public/assets/frame-maschinenbau.jpg',
-    // Loft Lab Amphitheater Console — Far-Left Emitter Pad
-    position: { x: -4.25, y: 0.25, z: 0.35 },
-    rotation: { x: 0.02, y: 0.28, z: 0.0 },
-    size: { w: 2.35, h: 1.76 },
+    // Dark Console Lab — Far-Left Emitter Pad (exact ray-matched to bg-dark-console-lab.jpg)
+    position: { x: -4.42, y: 0.04, z: 0.35 },
+    rotation: { x: 0.02, y: 0.26, z: 0.0 },
+    size: { w: 2.28, h: 1.70 },
     summary:
       'Vom physischen Bauteil bis zur papierlosen Shopfloor-Montage: Als Bachelor of Engineering verbinde ich klassische Konstruktion und Fertigungstechnik mit interaktiven 3D-CAD-Montagesystemen für den Motorsport und die Industrie.',
     specs: [
@@ -52,10 +52,10 @@ export const DISCIPLINES = [
     statusLabel: 'CALIBRATED',
     statusColor: '#f59e0b',
     image: './public/assets/frame-kfz.jpg',
-    // Loft Lab Amphitheater Console — Mid-Left Emitter Pad
-    position: { x: -2.02, y: 0.16, z: -0.35 },
+    // Dark Console Lab — Mid-Left Emitter Pad (exact ray-matched to bg-dark-console-lab.jpg)
+    position: { x: -2.35, y: 0.12, z: -0.35 },
     rotation: { x: 0.01, y: 0.14, z: 0.0 },
-    size: { w: 2.25, h: 1.68 },
+    size: { w: 2.18, h: 1.64 },
     summary:
       'Geerdetes Fundament aus dem Handwerk: Ausgebildeter Kfz-Mechatroniker für Nutzfahrzeugtechnik mit tiefem Praxisverständnis für komplexe Antriebsstränge, vernetzte Bordnetze und systematische Fehlersuche unter realen Bedingungen.',
     specs: [
@@ -81,10 +81,10 @@ export const DISCIPLINES = [
     statusLabel: 'ONLINE',
     statusColor: '#10b981',
     image: './public/assets/frame-it.jpg',
-    // Loft Lab Amphitheater Console — Mid-Right Emitter Pad
-    position: { x: 2.02, y: 0.16, z: -0.35 },
+    // Dark Console Lab — Mid-Right Emitter Pad (exact ray-matched to bg-dark-console-lab.jpg)
+    position: { x: 2.38, y: 0.12, z: -0.35 },
     rotation: { x: 0.01, y: -0.14, z: 0.0 },
-    size: { w: 2.25, h: 1.68 },
+    size: { w: 2.18, h: 1.64 },
     summary:
       'Brücke zwischen geschäftskritischer Infrastruktur und Prozessautomatisierung: Verantwortung für stabile Enterprise-Services, hochverfügbare Datenbank-Cluster, M&A-Systemintegrationen und moderne Cloud-/KI-Workflows.',
     specs: [
@@ -110,10 +110,10 @@ export const DISCIPLINES = [
     statusLabel: 'TRACKING',
     statusColor: '#f59e0b',
     image: './public/assets/frame-finanzen.jpg',
-    // Loft Lab Amphitheater Console — Far-Right Emitter Pad
-    position: { x: 4.25, y: 0.25, z: 0.35 },
-    rotation: { x: 0.02, y: -0.28, z: 0.0 },
-    size: { w: 2.35, h: 1.76 },
+    // Dark Console Lab — Far-Right Emitter Pad (exact ray-matched to bg-dark-console-lab.jpg)
+    position: { x: 4.48, y: 0.04, z: 0.35 },
+    rotation: { x: 0.02, y: -0.26, z: 0.0 },
+    size: { w: 2.28, h: 1.70 },
     summary:
       'Ingenieursmäßige Präzision angewandt auf Kapital und Absicherung: Ganzheitliche Analyse von Cashflows, Risikoprofilen und langfristigem Vermögensaufbau – fundiert durch regulatorische Fachkunde und datenbasierte Modellierung.',
     specs: [

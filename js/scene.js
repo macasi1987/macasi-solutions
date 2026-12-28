@@ -792,60 +792,68 @@ function buildLabPortalDoors() {
     const leaf = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.16), leafMat);
     panel.add(leaf);
 
-    // Subtle recessed architectural HUD grid lines etched into the door face
+    // Subtle recessed architectural HUD grid lines etched cleanly into the outer door wings
+    // (kept clear of the center axis so ZERO vertical bar cuts behind the middle 3D flag!)
     const linePts = [];
-    const innerEdgeX = side < 0 ? doorW / 2 - 0.18 : -doorW / 2 + 0.18;
-    const outerEdgeX = side < 0 ? -doorW / 2 + 1.4 : doorW / 2 - 1.4;
-    // Vertical seam rail + horizontal panel divisions
+    const midX = side < 0 ? doorW / 2 - 1.65 : -doorW / 2 + 1.65;
+    const outerEdgeX = side < 0 ? -doorW / 2 + 1.2 : doorW / 2 - 1.2;
     linePts.push(
-      new THREE.Vector3(innerEdgeX, -doorH * 0.45, 0.095),
-      new THREE.Vector3(innerEdgeX, doorH * 0.45, 0.095),
-      new THREE.Vector3(outerEdgeX, 1.9, 0.095),
-      new THREE.Vector3(innerEdgeX, 1.9, 0.095),
-      new THREE.Vector3(outerEdgeX, -1.9, 0.095),
-      new THREE.Vector3(innerEdgeX, -1.9, 0.095)
+      new THREE.Vector3(outerEdgeX, 2.2, 0.095),
+      new THREE.Vector3(midX, 2.2, 0.095),
+      new THREE.Vector3(outerEdgeX, -2.2, 0.095),
+      new THREE.Vector3(midX, -2.2, 0.095)
     );
     const lines = new THREE.LineSegments(
       new THREE.BufferGeometry().setFromPoints(linePts),
       new THREE.LineBasicMaterial({
         color: 0x38bdf8,
         transparent: true,
-        opacity: 0.24
+        opacity: 0.14
       })
     );
     panel.add(lines);
 
-    // Glowing inner bevel edge strip facing the central doorway seam
+    // Thin inner bevel edge strip — completely hidden (opacity: 0) during language selection,
+    // illuminates softly ONLY while the twin doors slide apart!
     const edgeMat = new THREE.MeshBasicMaterial({
       color: 0x38bdf8,
       transparent: true,
-      opacity: 0.55,
-      blending: THREE.AdditiveBlending
+      opacity: 0.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
     });
-    const edgeStrip = new THREE.Mesh(new THREE.PlaneGeometry(0.05, doorH * 0.92), edgeMat);
-    edgeStrip.position.set(side < 0 ? doorW / 2 - 0.02 : -doorW / 2 + 0.02, 0, 0.095);
+    const edgeStrip = new THREE.Mesh(new THREE.PlaneGeometry(0.018, doorH * 0.92), edgeMat);
+    edgeStrip.position.set(side < 0 ? doorW / 2 - 0.01 : -doorW / 2 + 0.01, 0, 0.095);
     panel.add(edgeStrip);
 
-    return { panel, xBase };
+    return { panel, xBase, edgeMat };
   };
 
   const left = makeDoorPanel(-1);
   const right = makeDoorPanel(1);
   group.add(left.panel, right.panel);
 
-  // Glowing vertical Cyan Laser Lock Seam right down center (x = 0)
+  // Ultra-fine vertical Cyan Laser Unlock Seam — invisible during flag selection (ZERO vertical bar!),
+  // ignites briefly for 0.16s the instant a flag is clicked to unlock & part both doors!
   const seamMat = new THREE.MeshBasicMaterial({
     color: 0x67e8f9,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.0,
     blending: THREE.AdditiveBlending,
     depthWrite: false
   });
-  const seamBar = new THREE.Mesh(new THREE.PlaneGeometry(0.055, doorH * 0.88), seamMat);
+  const seamBar = new THREE.Mesh(new THREE.PlaneGeometry(0.014, doorH * 0.88), seamMat);
   seamBar.position.set(0, 0, 0.11);
   group.add(seamBar);
 
-  return { group, left: left.panel, right: right.panel, seamBar, seamMat };
+  return {
+    group,
+    left: left.panel,
+    right: right.panel,
+    edgeMats: [left.edgeMat, right.edgeMat],
+    seamBar,
+    seamMat
+  };
 }
 
 /**
@@ -944,20 +952,22 @@ function createLoftGlassHudCanvas(disc, localized = null) {
  * the curved command console emitter pad into each floating glass panel.
  */
 function buildConsoleBeamCone(width, accentHex) {
-  const h = 1.05;
-  const geo = new THREE.PlaneGeometry(width * 0.85, h);
+  const h = 0.96;
+  const geo = new THREE.PlaneGeometry(width * 0.96, h);
   const cvs = document.createElement('canvas');
   cvs.width = 256;
   cvs.height = 256;
   const ctx = cvs.getContext('2d');
   const g = ctx.createLinearGradient(0, 256, 0, 0);
-  g.addColorStop(0.0, 'rgba(103, 232, 249, 0.55)');
-  g.addColorStop(0.45, 'rgba(56, 189, 248, 0.16)');
+  g.addColorStop(0.0, 'rgba(125, 211, 252, 0.68)');
+  g.addColorStop(0.28, 'rgba(56, 189, 248, 0.28)');
+  g.addColorStop(0.72, 'rgba(56, 189, 248, 0.08)');
   g.addColorStop(1.0, 'rgba(56, 189, 248, 0.0)');
   ctx.fillStyle = g;
+  // Narrow bright focal base right on the circular console emitter lamp, flaring up to panel width
   ctx.beginPath();
-  ctx.moveTo(94, 256);
-  ctx.lineTo(162, 256);
+  ctx.moveTo(110, 256);
+  ctx.lineTo(146, 256);
   ctx.lineTo(256, 0);
   ctx.lineTo(0, 0);
   ctx.closePath();
@@ -968,7 +978,7 @@ function buildConsoleBeamCone(width, accentHex) {
     map: tex,
     color: new THREE.Color(accentHex),
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.62,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     side: THREE.DoubleSide
@@ -1794,9 +1804,9 @@ export class WorkshopScene {
       hudOverlayMesh.renderOrder = 15;
       group.add(hudOverlayMesh);
 
-      // Upward Cyan Projection Beam Cone rising from the console emitter pad
+      // Upward Cyan Projection Beam Cone shooting cleanly out of the exact console emitter lamp
       const beamCone = buildConsoleBeamCone(disc.size.w, disc.accent);
-      beamCone.mesh.position.set(0, -disc.size.h * 0.5 - 0.52, -0.02);
+      beamCone.mesh.position.set(0, -disc.size.h * 0.5 - 0.46, -0.02);
       group.add(beamCone.mesh);
 
       // Glowing Equatorial Golden-Cyan Orbital Halo (visible when active in Center Stage!)
@@ -1888,11 +1898,11 @@ export class WorkshopScene {
     this.stageGroup.add(this.labDoors.group);
 
     // ----------------------------------------------------------------------
-    // LAYER 4: Foreground Mario Hologram (Rising from Center Console Emitter!)
+    // LAYER 4: Foreground Mario Hologram (Rising cleanly from Center Console Lamp!)
     //          Transitions smoothly into Background-Left Hologram on Inspection!
     // ----------------------------------------------------------------------
     this.hologramGroup = new THREE.Group();
-    this.hologramGroup.position.set(0.0, -0.34, 0.65);
+    this.hologramGroup.position.set(0.0, 0.12, 0.65);
 
     // Ensure maximum native texture sharpness for Mario's portrait
     holoTex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -2059,9 +2069,14 @@ export class WorkshopScene {
     // 3. Sliding Lab Portal Door Walk-Through Effect!
     if (this.labDoors) {
       this.labDoors.group.visible = true;
-      // Flash & retract center cyan laser lock seam
-      tl.to(this.labDoors.seamBar.scale, { y: 0.0, duration: 0.28, ease: 'power2.in' }, 0.06);
-      tl.to(this.labDoors.seamMat, { opacity: 0.0, duration: 0.28 }, 0.08);
+      // Brief hairline laser unlock pulse ONLY on click, then retract & slide both doors apart
+      tl.to(this.labDoors.seamMat, { opacity: 0.72, duration: 0.11, ease: 'power2.out' }, 0.02);
+      tl.to(this.labDoors.seamBar.scale, { y: 0.0, duration: 0.22, ease: 'power2.in' }, 0.12);
+      tl.to(this.labDoors.seamMat, { opacity: 0.0, duration: 0.22 }, 0.12);
+      if (this.labDoors.edgeMats) {
+        tl.to(this.labDoors.edgeMats, { opacity: 0.36, duration: 0.18 }, 0.14);
+        tl.to(this.labDoors.edgeMats, { opacity: 0.0, duration: 0.45 }, 0.85);
+      }
       // Slide Left & Right Titanium-Glass Doors smoothly apart
       tl.to(this.labDoors.left.position, { x: -14.8, duration: 1.18, ease: 'power3.inOut' }, 0.16);
       tl.to(this.labDoors.right.position, { x: 14.8, duration: 1.18, ease: 'power3.inOut' }, 0.16);
@@ -2284,13 +2299,16 @@ export class WorkshopScene {
     }
     if (this.callbacks.onSwipeThrow) this.callbacks.onSwipeThrow(throwDir);
 
-    const isPortrait = this.width / this.height < 0.85;
+    const aspect = this.width / this.height;
+    const isPortrait = aspect < 0.85;
     const isMobile = this.width < 860;
     const baseS = target.responsiveScale || 1;
 
-    // 1. Frame camera slightly closer on the curved Loft Console stage
-    const focusCamZ = isPortrait ? this.baseCameraPos.z - 0.5 : this.baseCameraPos.z - 0.55;
-    const focusCamY = isMobile ? 0.35 : 0.14;
+    // 1. Frame camera slightly closer on the curved Console stage (exact frustum fit on smartphones!)
+    const focusCamZ = isPortrait ? this.baseCameraPos.z - 0.35 : this.baseCameraPos.z - 0.55;
+    const focusCamY = isMobile ? 0.32 : 0.14;
+    const visibleHalfW = (focusCamZ - 0.65) * Math.tan(THREE.MathUtils.degToRad(21)) * aspect;
+
     tl.to(
       this.camera.position,
       { x: 0, y: focusCamY, z: focusCamZ, duration: 0.9, ease: 'power3.inOut' },
@@ -2298,15 +2316,15 @@ export class WorkshopScene {
     );
     tl.to(
       this.cameraTarget,
-      { x: 0, y: isMobile ? 0.28 : 0.12, z: 0.35, duration: 0.9, ease: 'power3.inOut' },
+      { x: 0, y: isMobile ? 0.26 : 0.12, z: 0.35, duration: 0.9, ease: 'power3.inOut' },
       0
     );
 
     // 2. HOLOGRAPH MÁRIO SMOOTHLY INTO BACKGROUND-LEFT (exact Image 2 composition!)
-    const bgMarioX = isPortrait ? -1.15 : -2.18;
-    const bgMarioY = isPortrait ? 0.45 : 0.08;
+    const bgMarioX = isPortrait ? -Math.min(1.05, visibleHalfW * 0.45) : -2.25;
+    const bgMarioY = isPortrait ? 1.48 : 0.22;
     const bgMarioZ = -0.32;
-    const bgMarioScale = isPortrait ? 0.62 : 0.82;
+    const bgMarioScale = isPortrait ? Math.min(0.54, visibleHalfW * 0.26) : 0.82;
 
     this.hologramTargetPos = { x: bgMarioX, y: bgMarioY, z: bgMarioZ };
     tl.to(
@@ -2324,20 +2342,22 @@ export class WorkshopScene {
     tl.to(this.hologramParticleMat.uniforms.uDisperse, { value: 0.0, duration: 0.6 }, 0.08);
     tl.to(this.hologramParticleMat.uniforms.uOpacity, { value: 0.65, duration: 0.6 }, 0.08);
 
-    // 3. ROTATE ALL 4 PANELS INTO THE 3D CURVED CONSOLE CAROUSEL SLOTS!
+    // 3. ROTATE ALL 4 PANELS INTO THE 3D CURVED CONSOLE CAROUSEL SLOTS
+    //    (Active panel aligns directly over the central console lamp; wings stay over the side lamps!)
     const total = this.frames.length;
+    const portraitActiveScale = Math.min(0.84, (visibleHalfW * 1.72) / 2.28);
     const slots = isPortrait
       ? [
-          { x: 0.0, y: 0.65, z: 1.35, rotY: 0.0, scale: 0.92, dim: 0 },     // 0: Active Center
-          { x: 1.85, y: 0.35, z: -0.25, rotY: -0.26, scale: 0.56, dim: 1 }, // 1: Right
-          { x: 2.95, y: 0.2, z: -0.8, rotY: -0.36, scale: 0.45, dim: 1 },   // 2: Far Right
-          { x: -1.95, y: 0.35, z: -0.25, rotY: 0.26, scale: 0.56, dim: 1 }  // 3: Left
+          { x: 0.0, y: 0.46, z: 0.95, rotY: 0.0, scale: portraitActiveScale, dim: 0 },        // 0: Active Center
+          { x: visibleHalfW * 1.15, y: 0.28, z: -0.35, rotY: -0.28, scale: portraitActiveScale * 0.58, dim: 1 },
+          { x: visibleHalfW * 1.85, y: 0.16, z: -0.85, rotY: -0.38, scale: portraitActiveScale * 0.45, dim: 1 },
+          { x: -visibleHalfW * 1.15, y: 0.28, z: -0.35, rotY: 0.28, scale: portraitActiveScale * 0.58, dim: 1 }
         ]
       : [
-          { x: 0.05, y: 0.24, z: 1.25, rotY: 0.0, scale: 1.22 * baseS, dim: 0 },   // 0: Active Center Stage
-          { x: 2.48, y: 0.14, z: -0.35, rotY: -0.18, scale: 0.84 * baseS, dim: 1 }, // 1: Mid-Right Wing
-          { x: 4.45, y: 0.22, z: 0.18, rotY: -0.30, scale: 0.88 * baseS, dim: 1 },  // 2: Far-Right Wing
-          { x: -4.25, y: 0.20, z: 0.14, rotY: 0.28, scale: 0.88 * baseS, dim: 1 }   // 3: Far-Left Wing (behind Mário)
+          { x: 0.0, y: 0.22, z: 0.72, rotY: 0.0, scale: 1.18 * baseS, dim: 0 },    // 0: Active over Center Lamp
+          { x: 2.38, y: 0.12, z: -0.35, rotY: -0.16, scale: 0.88 * baseS, dim: 1 }, // 1: Mid-Right Lamp
+          { x: 4.48, y: 0.06, z: 0.30, rotY: -0.26, scale: 0.88 * baseS, dim: 1 },  // 2: Far-Right Lamp
+          { x: -4.42, y: 0.06, z: 0.30, rotY: 0.26, scale: 0.88 * baseS, dim: 1 }   // 3: Far-Left Lamp
         ];
 
     this.frames.forEach((f, idx) => {
@@ -2523,10 +2543,16 @@ export class WorkshopScene {
       }
     });
 
-    // Glide Mário's hologram smoothly back to center console foreground (100% crisp rest mode!)
-    const isPortrait = this.width / this.height < 0.85;
-    const homeY = isPortrait ? -0.3 : -0.34;
-    const homeScale = isPortrait ? 0.78 : this.width / this.height < 1.25 ? 0.9 : 1.0;
+    // Glide Mário's hologram smoothly back to center console emitter lamp (100% crisp rest mode!)
+    const aspect = this.width / this.height;
+    const isPortrait = aspect < 0.85;
+    const visibleHalfW = (this.baseCameraPos.z - 0.65) * Math.tan(THREE.MathUtils.degToRad(21)) * aspect;
+    const homeY = isPortrait ? 0.16 : 0.12;
+    const homeScale = isPortrait
+      ? Math.min(0.76, Math.max(0.56, visibleHalfW * 0.34))
+      : aspect < 1.25
+      ? 0.9
+      : 1.0;
     this.hologramBaseY = homeY;
     this.hologramTargetPos = { x: 0, y: homeY, z: 0.65 };
 
@@ -2616,8 +2642,14 @@ export class WorkshopScene {
     // Keep Mário's razor-sharp 3D Hologram Portrait front-and-center in MOD-05 // ABOUT ME,
     // flanked cleanly on the left by 3D LinkedIn and on the right by 3D XING!
     const aspect = this.width / this.height;
+    const uplinkCamZ =
+      aspect < 0.85
+        ? Math.min(10.6, Math.max(8.5, 4.4 / Math.max(aspect, 0.42)))
+        : aspect < 1.3
+        ? 7.6
+        : 6.75;
     const aboutPortraitScale = aspect < 0.85 ? 0.56 : aspect < 1.25 ? 0.72 : 0.88;
-    const aboutPortraitY = aspect < 0.85 ? -0.02 : -0.18;
+    const aboutPortraitY = aspect < 0.85 ? 0.22 : 0.08;
 
     this.hologramGroup.visible = true;
     tl.to(
@@ -2654,7 +2686,6 @@ export class WorkshopScene {
     });
 
     // Frame camera generously in front of Mário's central hologram + flanking LinkedIn & XING logos
-    const uplinkCamZ = aspect < 0.85 ? 8.1 : aspect < 1.3 ? 7.6 : 6.75;
     tl.to(
       this.camera.position,
       { x: 0, y: 0.14, z: uplinkCamZ, duration: 0.92, ease: 'power3.inOut' },
@@ -2822,12 +2853,16 @@ export class WorkshopScene {
     if (!this.bootFlagsGroup || !this.bootFlags) return;
     const aspect = this.width / this.height;
     if (aspect < 0.85) {
-      // Portrait phone: compact 3-in-a-row centered 3D flags
-      this.bootFlagsGroup.scale.setScalar(0.58);
-      this.bootFlagsGroup.position.y = 0.22;
-      this.bootFlags[0].root.position.x = -1.78;
+      // Exact smartphone frustum fit: guarantees DE / EN / PT 3D flags NEVER clip on 360px-430px phones!
+      const bootCamZ = Math.min(10.6, Math.max(8.4, 4.4 / Math.max(aspect, 0.42)));
+      const halfW = (bootCamZ - 0.95) * Math.tan(THREE.MathUtils.degToRad(21)) * aspect;
+      const s = Math.min(0.56, Math.max(0.4, halfW / 2.95));
+      const spacing = Math.min(1.88, (halfW * 0.64) / s);
+      this.bootFlagsGroup.scale.setScalar(s);
+      this.bootFlagsGroup.position.y = 0.24;
+      this.bootFlags[0].root.position.x = -spacing;
       this.bootFlags[1].root.position.x = 0.0;
-      this.bootFlags[2].root.position.x = 1.78;
+      this.bootFlags[2].root.position.x = spacing;
     } else if (aspect < 1.25) {
       this.bootFlagsGroup.scale.setScalar(0.78);
       this.bootFlagsGroup.position.y = 0.2;
@@ -2847,11 +2882,15 @@ export class WorkshopScene {
     if (!this.uplinkGroup || !this.uplinkHolograms) return;
     const aspect = this.width / this.height;
     if (aspect < 0.85) {
-      // Mobile portrait: LinkedIn & XING flank Mário's centered portrait cleanly
-      this.uplinkGroup.scale.setScalar(0.5);
-      this.uplinkGroup.position.y = 0.18;
-      this.uplinkHolograms[0].root.position.x = -2.35;
-      this.uplinkHolograms[1].root.position.x = 2.35;
+      // Exact smartphone frustum fit: LinkedIn (left), Mário (center), XING (right) with 0 clipping!
+      const uplinkCamZ = Math.min(10.6, Math.max(8.5, 4.4 / Math.max(aspect, 0.42)));
+      const halfW = (uplinkCamZ - 0.95) * Math.tan(THREE.MathUtils.degToRad(21)) * aspect;
+      const s = Math.min(0.48, Math.max(0.36, halfW / 3.4));
+      const flankX = Math.min(2.45, (halfW * 0.68) / s);
+      this.uplinkGroup.scale.setScalar(s);
+      this.uplinkGroup.position.y = 0.22;
+      this.uplinkHolograms[0].root.position.x = -flankX;
+      this.uplinkHolograms[1].root.position.x = flankX;
     } else if (aspect < 1.25) {
       // Tablet / narrow landscape
       this.uplinkGroup.scale.setScalar(0.72);
@@ -2872,21 +2911,45 @@ export class WorkshopScene {
     const isPortrait = aspect < 0.85;
     const isTablet = aspect >= 0.85 && aspect < 1.25;
 
-    // 1. Adapt 4 orbiting discipline frames to screen aspect (echoes portrait reference on phones!)
+    // 1. Camera distance tailored cleanly per aspect first so we know exact visibleHalfW!
+    const targetAspect = 16 / 9;
+    let zScale = 1.0;
+    if (isPortrait) {
+      zScale = Math.min(1.62, Math.max(1.24, 0.92 / Math.max(aspect, 0.42)));
+    } else if (aspect < targetAspect) {
+      zScale = Math.min(1.45, targetAspect / aspect);
+    }
+    this.baseCameraPos.z = 7.45 * zScale;
+
+    const visibleHalfW = this.baseCameraPos.z * Math.tan(THREE.MathUtils.degToRad(21)) * aspect;
+
+    // 1b. Scale backdrop plane slightly on tall portrait phones so ZERO black letterbox bars appear
+    if (this.bgMesh) {
+      const distToBg = this.baseCameraPos.z + 3.2;
+      const neededH = distToBg * Math.tan(THREE.MathUtils.degToRad(21)) * 2.06;
+      const bgScale = isPortrait ? Math.max(1.0, neededH / 10.4) : 1.0;
+      this.bgMesh.scale.setScalar(bgScale);
+    }
+
+    // 2. Adapt 4 discipline panels: exact 5-lamp alignment on Desktop/Tablet, crisp 2x2 grid on Portrait Phones!
     if (this.frames && this.frames.length) {
-      this.frames.forEach((f) => {
+      this.frames.forEach((f, idx) => {
         const dPos = f.data.position;
         if (isPortrait) {
-          const signX = dPos.x < 0 ? -1 : 1;
-          const isTop = dPos.y > 0;
-          f.basePos.set(signX * 1.72, isTop ? 1.95 : -1.15, dPos.z * 0.7);
-          f.responsiveScale = 0.62;
+          const signX = idx < 2 ? -1 : 1;
+          const isTop = idx === 0 || idx === 3;
+          const colX = Math.min(1.56, visibleHalfW * 0.52);
+          f.basePos.set(signX * colX, isTop ? 1.62 : -1.24, 0.0);
+          f.responsiveScale = Math.min(0.56, Math.max(0.42, (visibleHalfW * 0.86) / 2.28));
+          if (f.beamCone) f.beamCone.mesh.visible = false;
         } else if (isTablet) {
-          f.basePos.set(dPos.x * 0.78, dPos.y * 1.05, dPos.z);
+          f.basePos.set(dPos.x * 0.82, dPos.y * 1.02, dPos.z);
           f.responsiveScale = 0.84;
+          if (f.beamCone) f.beamCone.mesh.visible = true;
         } else {
           f.basePos.set(dPos.x, dPos.y, dPos.z);
           f.responsiveScale = 1.0;
+          if (f.beamCone) f.beamCone.mesh.visible = true;
         }
         if (!f.isThrowing && this.activeDisciplineId !== f.id) {
           f.group.scale.setScalar(f.responsiveScale);
@@ -2894,45 +2957,43 @@ export class WorkshopScene {
       });
     }
 
-    // 2. Scale central portal, 3D typography & Mario's hologram cleanly for portrait phones
-    if (this.centerGroup) {
-      this.centerGroup.scale.setScalar(isPortrait ? 0.72 : isTablet ? 0.88 : 1.0);
-    }
-    if (this.typoMesh) {
-      this.typoMesh.scale.setScalar(isPortrait ? 0.64 : isTablet ? 0.86 : 1.0);
-      this.typoMesh.position.y = isPortrait ? 1.12 : 0.86;
-    }
+    // 3. Position Mário cleanly over the center console emitter lamp (and centered on portrait phones)
     if (this.hologramGroup) {
-      this.hologramBaseY = isPortrait ? -0.3 : -0.34;
-      if (!this.activeDisciplineId) {
-        this.hologramGroup.scale.setScalar(isPortrait ? 0.78 : isTablet ? 0.9 : 1.0);
+      this.hologramBaseY = isPortrait ? 0.16 : 0.12;
+      if (!this.activeDisciplineId && !this.isUplinkActive) {
+        const hScale = isPortrait
+          ? Math.min(0.74, Math.max(0.56, visibleHalfW * 0.34))
+          : isTablet
+          ? 0.9
+          : 1.0;
+        this.hologramGroup.scale.setScalar(hScale);
         this.hologramGroup.position.y = this.hologramBaseY;
       }
     }
-
-    // 3. Camera distance tailored cleanly per aspect
-    const targetAspect = 16 / 9;
-    let zScale = 1.0;
-    if (isPortrait) {
-      zScale = Math.min(1.58, Math.max(1.22, 0.92 / Math.max(aspect, 0.42)));
-    } else if (aspect < targetAspect) {
-      zScale = Math.min(1.45, targetAspect / aspect);
-    }
-    this.baseCameraPos.z = 7.45 * zScale;
 
     if (!this.activeDisciplineId && !this.isWorkshopEntered) {
       this.camera.position.z = this.baseCameraPos.z;
     }
 
-    // 4. Keep MOD-05 Uplink logos & Boot Flags cleanly scaled on live window resize
+    // 4. Keep MOD-05 About Me logos & Boot Flags cleanly scaled on live window resize
     this._applyBootFlagsResponsiveLayout();
     this._applyUplinkResponsiveLayout();
     if (this.isBootFlagsActive) {
-      this.camera.position.set(0, 0.14, aspect < 0.85 ? 8.2 : aspect < 1.25 ? 7.2 : 6.4);
+      const bootCamZ = isPortrait
+        ? Math.min(10.6, Math.max(8.4, 4.4 / Math.max(aspect, 0.42)))
+        : isTablet
+        ? 7.2
+        : 6.4;
+      this.camera.position.set(0, 0.14, bootCamZ);
       this.cameraTarget.set(0, 0.14, 0.95);
     }
     if (this.isUplinkActive) {
-      this.camera.position.z = aspect < 0.85 ? 7.8 : aspect < 1.3 ? 7.4 : 6.35;
+      const uplinkCamZ = isPortrait
+        ? Math.min(10.6, Math.max(8.5, 4.4 / Math.max(aspect, 0.42)))
+        : aspect < 1.3
+        ? 7.6
+        : 6.75;
+      this.camera.position.z = uplinkCamZ;
     }
   }
 
@@ -3180,7 +3241,7 @@ export class WorkshopScene {
 
         // Keep Hero Y synced when in Startseite mode; preserve GSAP Y in Carousel & About Me modes
         if (!this.activeDisciplineId && !this.isUplinkActive && !this.isCameraTransitioning) {
-          this.hologramGroup.position.y = this.hologramBaseY ?? -0.34;
+          this.hologramGroup.position.y = this.hologramBaseY ?? 0.12;
         }
         this.hologramGroup.rotation.y = this.smoothPointer.x * 0.065;
         this.hologramGroup.rotation.x = -this.smoothPointer.y * 0.03;
