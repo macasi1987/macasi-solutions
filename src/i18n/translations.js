@@ -45,12 +45,9 @@ export const TRANSLATIONS = {
     deckBackBtn: '← Zurück zum Hologramm',
     uplinkTitle: 'MÁRIO CARNEIRO E SILVA',
     uplinkSub:
-      'B.Eng. Maschinenbau · Kfz-Mechatroniker · IT-Architekt & Finanzanalyst — Direkt verbinden über die 3D-Hologramme oder per E-Mail.',
+      'B.Eng. Maschinenbau · Kfz-Mechatroniker · IT-Architekt & Finanzanalyst — Direkt vernetzen über die 3D-Portale (LinkedIn & XING).',
     uplinkLinkedinHover: 'LINKEDIN PROFIL ↗',
     uplinkXingHover: 'XING PROFIL ↗',
-    copyBtn: 'KOPIEREN',
-    copiedBtn: '✓ KOPIERT',
-    mailSendBtn: 'MAIL SENDEN ↗',
     uplinkPrevBtn: '← Zurück zu MOD-04',
     uplinkHomeBtn: 'Zur Startseite (ESC)',
     menuHome: 'Startseite / Hologramm',
@@ -152,8 +149,9 @@ export const TRANSLATIONS = {
       </div>
       <h3>Kontakt</h3>
       <div class="legal-modal__box">
-        E-Mail: ${cfg.EMAIL}<br />
-        Telefon: ${cfg.PHONE}
+        Kontaktaufnahme über meine verifizierten Netzwerk-Profile:<br />
+        LinkedIn: <a href="${cfg.LINKEDIN_URL}" target="_blank" rel="noopener noreferrer" style="color: #67e8f9;">LinkedIn-Profil öffnen ↗</a><br />
+        XING: <a href="${cfg.XING_URL}" target="_blank" rel="noopener noreferrer" style="color: #fcd34d;">XING-Profil öffnen ↗</a>
       </div>
       <h3>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h3>
       <p><strong>${cfg.FULL_NAME}</strong><br />Anschrift wie oben angegeben.</p>
@@ -176,7 +174,7 @@ export const TRANSLATIONS = {
       <div class="legal-modal__box">
         <strong>${cfg.FULL_NAME}</strong><br />
         ${cfg.STREET_ADDRESS}, ${cfg.CITY_ZIP_COUNTRY}<br />
-        E-Mail: ${cfg.EMAIL} · Telefon: ${cfg.PHONE}
+        Kontakt über <a href="${cfg.LINKEDIN_URL}" target="_blank" rel="noopener noreferrer" style="color: #67e8f9;">LinkedIn ↗</a> oder <a href="${cfg.XING_URL}" target="_blank" rel="noopener noreferrer" style="color: #fcd34d;">XING ↗</a>
       </div>
       <h3>2. Hosting &amp; Server-Logfiles</h3>
       <p>
@@ -203,7 +201,8 @@ export const TRANSLATIONS = {
       </p>
       <h3>6. Kontaktaufnahme &amp; Betroffenenrechte</h3>
       <p>
-        Bei E-Mail-Kontakt erfolgt die Verarbeitung gemäß <strong>Art. 6 Abs. 1 lit. b / f DSGVO</strong>.
+        Die Kontaktaufnahme erfolgt auf Wunsch über die verlinkten Plattformen LinkedIn oder XING (dort gelten ergänzend
+        die jeweiligen Datenschutzbestimmungen des Plattformbetreibers).
         Sie haben jederzeit das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17),
         Einschränkung (Art. 18), Widerspruch (Art. 21), Datenübertragbarkeit (Art. 20) sowie Beschwerde bei der
         zuständigen Datenschutz-Aufsichtsbehörde (Art. 77 DSGVO, z. B. LDI NRW).
@@ -250,12 +249,9 @@ export const TRANSLATIONS = {
     deckBackBtn: '← Back to Hologram',
     uplinkTitle: 'MÁRIO CARNEIRO E SILVA',
     uplinkSub:
-      'B.Eng. Mechanical Engineering · Automotive Mechatronics · IT Architect & Financial Analyst — Connect directly via the 3D holograms or email.',
+      'B.Eng. Mechanical Engineering · Automotive Mechatronics · IT Architect & Financial Analyst — Connect directly via the 3D portals (LinkedIn & XING).',
     uplinkLinkedinHover: 'LINKEDIN PROFILE ↗',
     uplinkXingHover: 'XING PROFILE ↗',
-    copyBtn: 'COPY',
-    copiedBtn: '✓ COPIED',
-    mailSendBtn: 'SEND MAIL ↗',
     uplinkPrevBtn: '← Back to MOD-04',
     uplinkHomeBtn: 'Back to Home (ESC)',
     menuHome: 'Home / Hologram',
@@ -357,8 +353,9 @@ export const TRANSLATIONS = {
       </div>
       <h3>Contact</h3>
       <div class="legal-modal__box">
-        Email: ${cfg.EMAIL}<br />
-        Phone: ${cfg.PHONE}
+        Direct contact via my verified professional portals:<br />
+        LinkedIn: <a href="${cfg.LINKEDIN_URL}" target="_blank" rel="noopener noreferrer" style="color: #67e8f9;">Open LinkedIn Profile ↗</a><br />
+        XING: <a href="${cfg.XING_URL}" target="_blank" rel="noopener noreferrer" style="color: #fcd34d;">Open XING Profile ↗</a>
       </div>
       <h3>Responsible for Content (§ 18 Abs. 2 MStV)</h3>
       <p><strong>${cfg.FULL_NAME}</strong><br />Address as stated above.</p>
@@ -381,7 +378,7 @@ export const TRANSLATIONS = {
       <div class="legal-modal__box">
         <strong>${cfg.FULL_NAME}</strong><br />
         ${cfg.STREET_ADDRESS}, ${cfg.CITY_ZIP_COUNTRY}<br />
-        Email: ${cfg.EMAIL} · Phone: ${cfg.PHONE}
+        Contact via <a href="${cfg.LINKEDIN_URL}" target="_blank" rel="noopener noreferrer" style="color: #67e8f9;">LinkedIn ↗</a> or <a href="${cfg.XING_URL}" target="_blank" rel="noopener noreferrer" style="color: #fcd34d;">XING ↗</a>
       </div>
       <h3>2. Hosting &amp; Server Log Files</h3>
       <p>
@@ -405,9 +402,10 @@ export const TRANSLATIONS = {
         <strong>Art. 6(1)(a) GDPR</strong>) via <code>youtube-nocookie.com</code>.
         Initial page load triggers zero external requests.
       </p>
-      <h3>6. Contact via Email &amp; Your GDPR Rights</h3>
+      <h3>6. Contact &amp; Your GDPR Rights</h3>
       <p>
-        Email inquiries are processed under <strong>Art. 6(1)(b)/(f) GDPR</strong>. You have the right to access
+        Contact can be initiated directly via the linked platforms LinkedIn or XING (where the respective platform's
+        privacy policy applies). You have the right to access
         (Art. 15), rectification (Art. 16), erasure (Art. 17), restriction (Art. 18), objection (Art. 21), data
         portability (Art. 20), and to lodge a complaint with a supervisory authority (Art. 77 GDPR).
       </p>
@@ -453,12 +451,9 @@ export const TRANSLATIONS = {
     deckBackBtn: '← Voltar ao Holograma',
     uplinkTitle: 'MÁRIO CARNEIRO E SILVA',
     uplinkSub:
-      'B.Eng. Eng. Mecânica · Mecatrônica Automotiva · Arquiteto de TI & Analista Financeiro — Conecte-se diretamente pelos hologramas 3D ou por e-mail.',
+      'B.Eng. Eng. Mecânica · Mecatrônica Automotiva · Arquiteto de TI & Analista Financeiro — Conecte-se diretamente pelos portais 3D (LinkedIn & XING).',
     uplinkLinkedinHover: 'PERFIL LINKEDIN ↗',
     uplinkXingHover: 'PERFIL XING ↗',
-    copyBtn: 'COPIAR',
-    copiedBtn: '✓ COPIADO',
-    mailSendBtn: 'ENVIAR E-MAIL ↗',
     uplinkPrevBtn: '← Voltar para MOD-04',
     uplinkHomeBtn: 'Início (ESC)',
     menuHome: 'Início / Holograma',
@@ -560,8 +555,9 @@ export const TRANSLATIONS = {
       </div>
       <h3>Contato</h3>
       <div class="legal-modal__box">
-        E-mail: ${cfg.EMAIL}<br />
-        Telefone: ${cfg.PHONE}
+        Contato direto pelos meus perfis profissionais verificados:<br />
+        LinkedIn: <a href="${cfg.LINKEDIN_URL}" target="_blank" rel="noopener noreferrer" style="color: #67e8f9;">Abrir Perfil LinkedIn ↗</a><br />
+        XING: <a href="${cfg.XING_URL}" target="_blank" rel="noopener noreferrer" style="color: #fcd34d;">Abrir Perfil XING ↗</a>
       </div>
       <h3>Responsável pelo Conteúdo (§ 18 Abs. 2 MStV)</h3>
       <p><strong>${cfg.FULL_NAME}</strong><br />Endereço conforme indicado acima.</p>
@@ -583,7 +579,7 @@ export const TRANSLATIONS = {
       <div class="legal-modal__box">
         <strong>${cfg.FULL_NAME}</strong><br />
         ${cfg.STREET_ADDRESS}, ${cfg.CITY_ZIP_COUNTRY}<br />
-        E-mail: ${cfg.EMAIL} · Telefone: ${cfg.PHONE}
+        Contato via <a href="${cfg.LINKEDIN_URL}" target="_blank" rel="noopener noreferrer" style="color: #67e8f9;">LinkedIn ↗</a> ou <a href="${cfg.XING_URL}" target="_blank" rel="noopener noreferrer" style="color: #fcd34d;">XING ↗</a>
       </div>
       <h3>2. Hospedagem &amp; Logs do Servidor</h3>
       <p>
@@ -608,9 +604,10 @@ export const TRANSLATIONS = {
         <strong>Art. 6(1)(a) do RGPD</strong>) via <code>youtube-nocookie.com</code>.
         No carregamento inicial, nenhuma requisição externa é feita.
       </p>
-      <h3>6. Contato por E-mail &amp; Seus Direitos (RGPD)</h3>
+      <h3>6. Contato &amp; Seus Direitos (RGPD)</h3>
       <p>
-        Mensagens enviadas por e-mail são tratadas conforme o <strong>Art. 6(1)(b)/(f) do RGPD</strong>. Você tem
+        O contato pode ser realizado diretamente pelas plataformas vinculadas LinkedIn ou XING (onde se aplicam as
+        políticas de privacidade do respectivo provedor). Você tem
         direito a acesso (Art. 15), retificação (Art. 16), exclusão (Art. 17), limitação (Art. 18), oposição
         (Art. 21), portabilidade (Art. 20) e reclamação junto à autoridade supervisora competente (Art. 77 do RGPD).
       </p>

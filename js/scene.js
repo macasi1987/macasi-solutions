@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { DISCIPLINES } from './data.js';
+import { DISCIPLINES } from './data.js?v=2.6';
 import {
   hologramVertexShader,
   hologramFragmentShader,
@@ -20,7 +20,7 @@ import {
   uplinkCoreFragmentShader,
   flagHoloVertexShader,
   flagHoloFragmentShader
-} from './shaders.js';
+} from './shaders.js?v=2.6';
 
 /**
  * Draws crisp high-DPI canvas textures for the 3 freestanding 3D Hologram Flags:

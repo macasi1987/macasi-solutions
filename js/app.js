@@ -1,8 +1,8 @@
-import { DISCIPLINES } from './data.js';
-import { WorkshopScene } from './scene.js';
-import { PROFILE_CONFIG } from '../src/config/profileConfig.js';
-import { hologramAudio } from '../src/utils/hologramAudio.js';
-import { TRANSLATIONS, SUPPORTED_LANGS } from '../src/i18n/translations.js';
+import { DISCIPLINES } from './data.js?v=2.6';
+import { WorkshopScene } from './scene.js?v=2.6';
+import { PROFILE_CONFIG } from '../src/config/profileConfig.js?v=2.6';
+import { hologramAudio } from '../src/utils/hologramAudio.js?v=2.6';
+import { TRANSLATIONS, SUPPORTED_LANGS } from '../src/i18n/translations.js?v=2.6';
 
 // DOM Elements
 const canvas = document.getElementById('webgl-stage');
@@ -70,13 +70,10 @@ const carouselSpecsBtn = document.getElementById('carousel-specs-btn');
 const carouselUplinkBtn = document.getElementById('carousel-uplink-btn');
 const carouselCloseBtn = document.getElementById('carousel-close-btn');
 
-// MOD-05 // UPLINK
+// MOD-05 // ABOUT ME
 const uplinkStage = document.getElementById('uplink-stage');
 const uplinkLinkedin = document.getElementById('uplink-linkedin');
 const uplinkXing = document.getElementById('uplink-xing');
-const uplinkEmailText = document.getElementById('uplink-email-text');
-const copyEmailBtn = document.getElementById('copy-email-btn');
-const mailtoBtn = document.getElementById('mailto-btn');
 const uplinkPrevBtn = document.getElementById('uplink-prev-btn');
 const uplinkHomeBtn = document.getElementById('uplink-home-btn');
 
@@ -135,8 +132,12 @@ function getSafeProfileConfig() {
     FULL_NAME: escapeHtml(PROFILE_CONFIG.FULL_NAME),
     STREET_ADDRESS: escapeHtml(PROFILE_CONFIG.STREET_ADDRESS),
     CITY_ZIP_COUNTRY: escapeHtml(PROFILE_CONFIG.CITY_ZIP_COUNTRY),
-    EMAIL: escapeHtml(PROFILE_CONFIG.EMAIL),
-    PHONE: escapeHtml(PROFILE_CONFIG.PHONE)
+    LINKEDIN_URL: isSafeExternalUrl(PROFILE_CONFIG.LINKEDIN_URL)
+      ? escapeHtml(PROFILE_CONFIG.LINKEDIN_URL)
+      : '#',
+    XING_URL: isSafeExternalUrl(PROFILE_CONFIG.XING_URL)
+      ? escapeHtml(PROFILE_CONFIG.XING_URL)
+      : '#'
   };
 }
 
@@ -302,31 +303,10 @@ function initProfileConfigBindings() {
   uplinkXing.href = isSafeExternalUrl(PROFILE_CONFIG.XING_URL)
     ? PROFILE_CONFIG.XING_URL
     : '#';
-  uplinkEmailText.textContent = PROFILE_CONFIG.EMAIL;
-  const mailHref = `mailto:${PROFILE_CONFIG.EMAIL}`;
-  mailtoBtn.href = isSafeExternalUrl(mailHref) ? mailHref : '#';
 
   document.querySelectorAll('.uplink-holo-label').forEach((el) => {
     el.addEventListener('pointerenter', () => hologramAudio.playHover());
     el.addEventListener('click', () => hologramAudio.playClick());
-  });
-
-  copyEmailBtn.addEventListener('click', async () => {
-    hologramAudio.playClick();
-    try {
-      await navigator.clipboard.writeText(PROFILE_CONFIG.EMAIL);
-    } catch {
-      const tmp = document.createElement('textarea');
-      tmp.value = PROFILE_CONFIG.EMAIL;
-      document.body.appendChild(tmp);
-      tmp.select();
-      document.execCommand('copy');
-      tmp.remove();
-    }
-    copyEmailBtn.textContent = t().copiedBtn;
-    setTimeout(() => {
-      copyEmailBtn.textContent = t().copyBtn;
-    }, 1800);
   });
 }
 
