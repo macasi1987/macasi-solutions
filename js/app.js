@@ -1,8 +1,8 @@
-import { DISCIPLINES } from './data.js?v=2.7';
-import { WorkshopScene } from './scene.js?v=2.7';
-import { PROFILE_CONFIG } from '../src/config/profileConfig.js?v=2.7';
-import { hologramAudio } from '../src/utils/hologramAudio.js?v=2.7';
-import { TRANSLATIONS, SUPPORTED_LANGS } from '../src/i18n/translations.js?v=2.7';
+import { DISCIPLINES } from './data.js?v=3.0';
+import { WorkshopScene } from './scene.js?v=3.0';
+import { PROFILE_CONFIG } from '../src/config/profileConfig.js?v=3.0';
+import { hologramAudio } from '../src/utils/hologramAudio.js?v=3.0';
+import { TRANSLATIONS, SUPPORTED_LANGS } from '../src/i18n/translations.js?v=3.0';
 
 // DOM Elements
 const canvas = document.getElementById('webgl-stage');
@@ -32,13 +32,15 @@ const hoverPillCode = document.getElementById('hover-pill-code');
 const hoverPillTitle = document.getElementById('hover-pill-title');
 const hoverPillHint = document.getElementById('hover-pill-hint');
 
-// Inspector Drawer
+// Inspector Floating HUD Islands (Option 2)
 const inspector = document.getElementById('inspector-drawer');
 const inspectorClose = document.getElementById('inspector-close');
+const inspectorCloseMobile = document.getElementById('inspector-close-mobile');
 const inspectorCode = document.getElementById('inspector-code');
 const inspectorTitle = document.getElementById('inspector-title');
 const inspectorSubtitle = document.getElementById('inspector-subtitle');
 const inspectorSummary = document.getElementById('inspector-summary');
+const inspectorTags = document.getElementById('inspector-tags');
 const inspectorSpecs = document.getElementById('inspector-specs');
 const inspectorList = document.getElementById('inspector-list');
 const inspectorReferences = document.getElementById('inspector-references');
@@ -182,6 +184,7 @@ function getLocalizedDiscipline(baseDisc) {
     subtitle: dict.subtitle || baseDisc.subtitle,
     summary: dict.summary || baseDisc.summary,
     specs: dict.specs || baseDisc.specs,
+    tags: dict.tags || [],
     capabilities: dict.capabilities || baseDisc.capabilities,
     videoLabel: dict.videoLabel || (baseDisc.references?.video?.label ?? '')
   };
@@ -599,6 +602,15 @@ function populateInspectorContent(baseDisc, runScramble = true) {
   inspectorSubtitle.textContent = disc.subtitle;
   inspectorSummary.textContent = disc.summary;
 
+  if (inspectorTags) {
+    inspectorTags.innerHTML = (disc.tags || [])
+      .map(
+        (tag, tIdx) =>
+          `<span class="hud-tag ${tIdx % 3 === 1 ? 'hud-tag--amber' : ''}">${escapeHtml(tag)}</span>`
+      )
+      .join('');
+  }
+
   inspectorSpecs.innerHTML = disc.specs
     .map(
       (s) => `
@@ -886,7 +898,7 @@ function renderLegalModalContent(type) {
 
 function openLegalModal(type) {
   hologramAudio.playClick();
-  menuOverlay.classList.remove('is-open');
+  setMenuOpen(false);
   activeLegalType = type;
   renderLegalModalContent(type);
   legalModalBody.scrollTop = 0;
@@ -1036,6 +1048,12 @@ inspectorClose.addEventListener('click', () => {
   hologramAudio.playClick();
   setInspectorDrawerOpen(false);
 });
+if (inspectorCloseMobile) {
+  inspectorCloseMobile.addEventListener('click', () => {
+    hologramAudio.playClick();
+    setInspectorDrawerOpen(false);
+  });
+}
 videoModalClose.addEventListener('click', () => {
   hologramAudio.playClick();
   closeVideoModal();
@@ -1175,20 +1193,37 @@ window.addEventListener(
   { passive: true }
 );
 
+function setMenuOpen(open) {
+  const isOpen = Boolean(open);
+  menuOverlay.classList.toggle('is-open', isOpen);
+  menuOverlay.setAttribute('aria-hidden', String(!isOpen));
+  menuBtn.setAttribute('aria-expanded', String(isOpen));
+  if (isOpen) {
+    hologramAudio.playScan();
+  }
+}
+
 menuBtn.addEventListener('click', () => {
   hologramAudio.playClick();
-  menuOverlay.classList.add('is-open');
+  setMenuOpen(true);
 });
 menuClose.addEventListener('click', () => {
   hologramAudio.playClick();
-  menuOverlay.classList.remove('is-open');
+  setMenuOpen(false);
+});
+// Close holographic command menu when clicking outside the floating projection shell
+menuOverlay.addEventListener('click', (e) => {
+  if (e.target === menuOverlay || e.target.classList.contains('menu-holo-backdrop')) {
+    hologramAudio.playClick();
+    setMenuOpen(false);
+  }
 });
 
 document.querySelectorAll('[data-menu-target]').forEach((btn) => {
   btn.addEventListener('click', () => {
     hologramAudio.playClick();
     const target = btn.dataset.menuTarget;
-    menuOverlay.classList.remove('is-open');
+    setMenuOpen(false);
     if (target === 'home') {
       closeSystemDeck(false);
       closeUplinkSection(false);
@@ -1216,7 +1251,7 @@ window.addEventListener('keydown', (e) => {
     } else if (videoModal.classList.contains('is-open')) {
       closeVideoModal();
     } else if (menuOverlay.classList.contains('is-open')) {
-      menuOverlay.classList.remove('is-open');
+      setMenuOpen(false);
     } else if (isUplinkOpen) {
       closeUplinkSection(true);
     } else if (isDeckOpen) {

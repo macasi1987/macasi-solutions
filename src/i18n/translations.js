@@ -31,6 +31,9 @@ export const TRANSLATIONS = {
     hoverInspectHint: 'KLICK ZUR INSPEKTION',
     hoverOpenProfileHint: 'KLICK ZUM ÖFFNEN ↗',
     coreCompetencies: 'Kernkompetenzen',
+    islandOverviewLabel: '01 // ÜBERBLICK',
+    islandStackLabel: '02 // STACK & ECKDATEN',
+    islandPracticeLabel: '03 // PRAXIS & KOMPETENZEN',
     prevBtn: '← Vorheriges',
     nextBtn: 'Nächstes →',
     nextUplinkBtn: 'MOD-05 // ABOUT ME →',
@@ -79,6 +82,7 @@ export const TRANSLATIONS = {
           'Schnittstellen-Integration zwischen Engineering-Stücklisten (BOM) und Werkerführung',
           'Prototyping & additive Fertigung (3D-Druck, Werkstoffauswahl, Toleranzanalyse)'
         ],
+        tags: ['3D-CAD', 'Assembly Friend', 'Smart Factory', 'BOM-Integration', '3D-Druck', 'Toleranzanalyse'],
         videoLabel: '▶ Projekt-Video abspielen'
       },
       kfz: {
@@ -98,7 +102,8 @@ export const TRANSLATIONS = {
           'Instandsetzung komplexer Motor-, Getriebe-, Brems- und Hydraulikkomponenten',
           'Schnittstellenkompetenz zwischen mechanischer Hardware, Sensorik und Aktorik',
           'Qualitätssicherung und technische Optimierung im Werkstatt- und Flottenbetrieb'
-        ]
+        ],
+        tags: ['Nutzfahrzeuge', 'CAN-Bus', 'Hydraulik', 'Sensorik', 'Antriebsstrang', 'Diagnose']
       },
       it: {
         code: 'MOD-03 // SYS',
@@ -117,7 +122,8 @@ export const TRANSLATIONS = {
           'Administration hochverfügbarer Oracle-Datenbanken (Data Guard, ASM, RMAN) & Linux-Server',
           'Shopfloor-IT & Maschinenanbindung (MDE-Schnittstellen) sowie konzernweite M365-Migrationen',
           'Prozessautomatisierung & Self-Hosting mit n8n, Docker, Power Automate, C# und KI-Agenten'
-        ]
+        ],
+        tags: ['Oracle 19c', 'Data Guard', 'Linux', 'Docker', 'n8n', 'M365', 'ITIL v4', 'C# / KI']
       },
       finanzen: {
         code: 'MOD-04 // FIN',
@@ -136,7 +142,8 @@ export const TRANSLATIONS = {
           'Objektive Risiko-Rendite-Bewertung und Absicherung biometrischer sowie sachlicher Risiken',
           'Wirtschaftlichkeits- und Szenariorechnungen (z. B. Immobilien- vs. Kapitalmarktallokation)',
           'Komplexe Finanz- und Steuermechaniken verständlich und transparent aufbereitet'
-        ]
+        ],
+        tags: ['Cashflow-Planung', 'ETF-Portfolios', 'Risikoanalyse', 'Szenariorechnung', '§ 34d IHK']
       }
     },
 
@@ -235,6 +242,9 @@ export const TRANSLATIONS = {
     hoverInspectHint: 'CLICK TO INSPECT',
     hoverOpenProfileHint: 'CLICK TO OPEN ↗',
     coreCompetencies: 'Core Competencies',
+    islandOverviewLabel: '01 // OVERVIEW',
+    islandStackLabel: '02 // STACK & KEY DATA',
+    islandPracticeLabel: '03 // PRACTICE & IMPACT',
     prevBtn: '← Previous',
     nextBtn: 'Next →',
     nextUplinkBtn: 'MOD-05 // ABOUT ME →',
@@ -283,6 +293,7 @@ export const TRANSLATIONS = {
           'Interface integration between engineering bills of materials (BOM) and operator guidance',
           'Prototyping & additive manufacturing (3D printing, material selection, tolerance analysis)'
         ],
+        tags: ['3D CAD', 'Assembly Friend', 'Smart Factory', 'BOM Sync', '3D Printing', 'Tolerances'],
         videoLabel: '▶ Play Project Video'
       },
       kfz: {
@@ -302,7 +313,8 @@ export const TRANSLATIONS = {
           'Repair and overhaul of complex engine, transmission, braking, and hydraulic components',
           'Cross-domain expertise bridging mechanical hardware, sensors, and actuators',
           'Quality assurance and technical optimization in service and fleet operations'
-        ]
+        ],
+        tags: ['Commercial Vehicles', 'CAN Bus', 'Hydraulics', 'Sensors', 'Powertrain', 'Diagnostics']
       },
       it: {
         code: 'MOD-03 // SYS',
@@ -321,7 +333,8 @@ export const TRANSLATIONS = {
           'Administration of high-availability Oracle databases (Data Guard, ASM, RMAN) & Linux servers',
           'Shopfloor IT & machine connectivity (MDE interfaces) as well as enterprise-wide M365 migrations',
           'Process automation & self-hosting with n8n, Docker, Power Automate, C#, and AI agents'
-        ]
+        ],
+        tags: ['Oracle 19c', 'Data Guard', 'Linux', 'Docker', 'n8n', 'M365', 'ITIL v4', 'C# / AI']
       },
       finanzen: {
         code: 'MOD-04 // FIN',
@@ -340,7 +353,8 @@ export const TRANSLATIONS = {
           'Objective risk-return evaluation and coverage of biometric as well as property risks',
           'Feasibility and scenario modeling (e.g. real estate vs. capital market allocation)',
           'Making complex financial and tax mechanics transparent and easy to understand'
-        ]
+        ],
+        tags: ['Cashflow Logic', 'ETF Portfolios', 'Risk Analysis', 'Scenario Models', '§ 34d IHK']
       }
     },
 
@@ -437,6 +451,9 @@ export const TRANSLATIONS = {
     hoverInspectHint: 'CLIQUE PARA INSPECIONAR',
     hoverOpenProfileHint: 'CLIQUE PARA ABRIR ↗',
     coreCompetencies: 'Competências Principais',
+    islandOverviewLabel: '01 // VISÃO GERAL',
+    islandStackLabel: '02 // STACK & DADOS-CHAVE',
+    islandPracticeLabel: '03 // PRÁTICA & COMPETÊNCIAS',
     prevBtn: '← Anterior',
     nextBtn: 'Próximo →',
     nextUplinkBtn: 'MOD-05 // ABOUT ME →',
@@ -485,6 +502,7 @@ export const TRANSLATIONS = {
           'Integração entre listas técnicas de engenharia (BOM) e instrução guiada de montagem',
           'Prototipagem e manufatura aditiva (impressão 3D, seleção de materiais, análise de tolerâncias)'
         ],
+        tags: ['3D CAD', 'Assembly Friend', 'Smart Factory', 'BOM Sync', 'Impressão 3D', 'Tolerâncias'],
         videoLabel: '▶ Assistir Vídeo do Projeto'
       },
       kfz: {
@@ -504,7 +522,8 @@ export const TRANSLATIONS = {
           'Manutenção de componentes complexos de motor, transmissão, freios e sistemas hidráulicos',
           'Domínio da interface entre hardware mecânico, sensores e atuadores',
           'Garantia de qualidade e otimização técnica em operações de oficina e frotas'
-        ]
+        ],
+        tags: ['Veículos Comerciais', 'CAN-Bus', 'Hidráulica', 'Sensores', 'Powertrain', 'Diagnóstico']
       },
       it: {
         code: 'MOD-03 // SYS',
@@ -523,7 +542,8 @@ export const TRANSLATIONS = {
           'Administração de bancos Oracle de alta disponibilidade (Data Guard, ASM, RMAN) & servidores Linux',
           'TI industrial e integração de máquinas (MDE), além de migrações corporativas M365',
           'Automação de processos & self-hosting com n8n, Docker, Power Automate, C# e agentes de IA'
-        ]
+        ],
+        tags: ['Oracle 19c', 'Data Guard', 'Linux', 'Docker', 'n8n', 'M365', 'ITIL v4', 'C# / IA']
       },
       finanzen: {
         code: 'MOD-04 // FIN',
@@ -542,7 +562,8 @@ export const TRANSLATIONS = {
           'Avaliação objetiva de risco-retorno e proteção de riscos biométricos e patrimoniais',
           'Simulações de viabilidade e cenários (ex.: alocação imobiliária vs. mercado de capitais)',
           'Explicação clara e transparente de mecanismos financeiros e tributários complexos'
-        ]
+        ],
+        tags: ['Fluxo de Caixa', 'Portfólios ETF', 'Análise de Risco', 'Cenários', '§ 34d IHK']
       }
     },
 

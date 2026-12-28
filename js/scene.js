@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { DISCIPLINES } from './data.js?v=2.7';
+import { DISCIPLINES } from './data.js?v=3.0';
 import {
   hologramVertexShader,
   hologramFragmentShader,
@@ -20,7 +20,7 @@ import {
   uplinkCoreFragmentShader,
   flagHoloVertexShader,
   flagHoloFragmentShader
-} from './shaders.js?v=2.7';
+} from './shaders.js?v=3.0';
 
 /**
  * Draws crisp high-DPI canvas textures for the 3 freestanding 3D Hologram Flags:
@@ -1747,10 +1747,15 @@ export class WorkshopScene {
     this.scene.add(this.stageGroup);
 
     // ----------------------------------------------------------------------
-    // LAYER 0: Deep Dark Console Lab Backdrop (Dark Vault Wall + Curved Console)
+    // LAYER 0: Deep Dark Console Lab Backdrop (softened translucency so holograms & HUD islands pop!)
     // ----------------------------------------------------------------------
     const bgGeo = new THREE.PlaneGeometry(18.5, 10.4);
-    const bgMat = new THREE.MeshBasicMaterial({ map: bgTex });
+    const bgMat = new THREE.MeshBasicMaterial({
+      map: bgTex,
+      transparent: true,
+      opacity: 0.68,
+      depthWrite: false
+    });
     this.bgMesh = new THREE.Mesh(bgGeo, bgMat);
     this.bgMesh.position.set(0, 0, -3.2);
     this.stageGroup.add(this.bgMesh);
@@ -2356,6 +2361,11 @@ export class WorkshopScene {
     const focusCamY = isMobile ? 0.32 : 0.14;
     const visibleHalfW = (focusCamZ - 0.65) * Math.tan(THREE.MathUtils.degToRad(21)) * aspect;
 
+    // Soften backdrop slightly further during module inspection so HUD islands & active module shine cleanly
+    if (this.bgMesh) {
+      tl.to(this.bgMesh.material, { opacity: 0.42, duration: 0.72, ease: 'power2.out' }, 0);
+    }
+
     tl.to(
       this.camera.position,
       { x: 0, y: focusCamY, z: focusCamZ, duration: 0.9, ease: 'power3.inOut' },
@@ -2534,6 +2544,10 @@ export class WorkshopScene {
 
     if (this.callbacks.onSwipeThrow) this.callbacks.onSwipeThrow(1);
 
+    if (this.bgMesh) {
+      tl.to(this.bgMesh.material, { opacity: 0.68, duration: 0.78, ease: 'power2.out' }, 0.04);
+    }
+
     tl.to(
       this.camera.position,
       {
@@ -2644,6 +2658,10 @@ export class WorkshopScene {
       }
     });
     this.transitionTl = tl;
+
+    if (this.bgMesh) {
+      tl.to(this.bgMesh.material, { opacity: 0.5, duration: 0.72, ease: 'power2.out' }, 0);
+    }
 
     if (prevFrame) {
       prevFrame.isThrowing = true;

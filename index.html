@@ -9,6 +9,28 @@
       content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self';"
     />
     <title>MACASI Solutions — Digital Engineering Lab</title>
+    <meta
+      name="description"
+      content="Interaktives 3D-Engineering-Showcase: Maschinenbau & Smart Factory, Kfz-Mechatronik, Enterprise-IT & Finanzanalytik."
+    />
+
+    <!-- Open Graph & Social Preview Tags (für schöne Link-Karten auf LinkedIn, XING & WhatsApp) -->
+    <!-- Tipp fürs Live-Hosting: Bei og:image & og:url deine volle HTTPS-Domain voranstellen! -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MACASI Solutions" />
+    <meta property="og:title" content="MACASI Solutions — Digital Engineering Lab" />
+    <meta
+      property="og:description"
+      content="Interaktives 3D-Hologramm-Showcase: Maschinenbau & Smart Factory, Kfz-Mechatronik, IT-Architektur & Finanzanalytik."
+    />
+    <meta property="og:image" content="./public/assets/bg-dark-console-lab.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="MACASI Solutions — Digital Engineering Lab" />
+    <meta
+      name="twitter:description"
+      content="Interaktives 3D-Hologramm-Showcase: Maschinenbau, Kfz-Mechatronik, IT-Architektur & Finanzanalytik."
+    />
+    <meta name="twitter:image" content="./public/assets/bg-dark-console-lab.jpg" />
 
     <!-- Local Inline SVG Favicon (Zero External Requests, No 404) -->
     <link
@@ -17,8 +39,8 @@
     />
 
     <!-- 100 % Lokale Schriftarten (DSGVO-konform, Zero External Requests) -->
-    <link rel="stylesheet" href="./css/fonts.css?v=2.7" />
-    <link rel="stylesheet" href="./css/styles.css?v=2.7" />
+    <link rel="stylesheet" href="./css/fonts.css?v=3.0" />
+    <link rel="stylesheet" href="./css/styles.css?v=3.0" />
 
     <!-- Lokale GSAP & Three.js Bundles (100 % Offline / Zero CDN Requests) -->
     <script src="./public/vendor/gsap.min.js"></script>
@@ -155,7 +177,12 @@
             </button>
           </div>
 
-          <button id="menu-btn" class="menu-btn" type="button" data-i18n="menuBtn">MENU</button>
+          <button id="menu-btn" class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-overlay">
+            <span class="menu-btn__icon" aria-hidden="true">
+              <i></i><i></i><i></i>
+            </span>
+            <span class="menu-btn__label" data-i18n="menuBtn">MENU</span>
+          </button>
         </div>
       </div>
 
@@ -214,32 +241,47 @@
       </div>
     </header>
 
-    <!-- Frame Inspection HUD Telemetry Drawer (MOD-01 .. MOD-04) -->
-    <aside id="inspector-drawer" class="inspector-drawer" aria-label="Modul-Inspektion">
-      <div class="inspector__header">
-        <div>
+    <!-- Option 2: Distributed Floating Glass HUD Islands orbiting the active 3D Module (MOD-01 .. MOD-04) -->
+    <aside id="inspector-drawer" class="inspector-drawer hud-islands" aria-label="Modul-Inspektion">
+      <!-- Left Floating Column: Island 1 (Overview) + Island 2 (Tool-Stack Chips & Key Data) -->
+      <div class="hud-islands__left">
+        <article class="hud-island hud-island--overview">
+          <div class="hud-island__top">
+            <span class="hud-island__eyebrow" data-i18n="islandOverviewLabel">01 // ÜBERBLICK</span>
+            <button id="inspector-close-mobile" class="inspector__close inspector__close--mobile" type="button" title="Schließen">✕</button>
+          </div>
           <div id="inspector-code" class="inspector__code">MOD-01 // MECH</div>
           <h2 id="inspector-title" class="inspector__title">Maschinenbau &amp; Smart Factory</h2>
           <p id="inspector-subtitle" class="inspector__subtitle">
             3D-CAD-Konstruktion, Fertigung &amp; digitale Montageprozesse
           </p>
+          <p id="inspector-summary" class="inspector__summary"></p>
+        </article>
+
+        <article class="hud-island hud-island--stack">
+          <div class="hud-island__eyebrow" data-i18n="islandStackLabel">02 // STACK &amp; ECKDATEN</div>
+          <div id="inspector-tags" class="hud-tags"></div>
+          <div id="inspector-specs" class="inspector__specs"></div>
+        </article>
+      </div>
+
+      <!-- Right Floating Island 3: Practice, Competencies, Project Video/Link & Prev/Next Nav -->
+      <article class="hud-island hud-island--right">
+        <div class="hud-island__top">
+          <span class="hud-island__eyebrow" data-i18n="islandPracticeLabel">03 // PRAXIS &amp; KOMPETENZEN</span>
+          <button id="inspector-close" class="inspector__close" type="button" title="Schließen (ESC)">✕</button>
         </div>
-        <button id="inspector-close" class="inspector__close" type="button" title="Schließen (ESC)">✕</button>
-      </div>
 
-      <p id="inspector-summary" class="inspector__summary"></p>
+        <h3 class="inspector__section-title" data-i18n="coreCompetencies">Kernkompetenzen</h3>
+        <ul id="inspector-list" class="inspector__list"></ul>
 
-      <div id="inspector-specs" class="inspector__specs"></div>
+        <div id="inspector-references" class="inspector__references" hidden></div>
 
-      <h3 class="inspector__section-title" data-i18n="coreCompetencies">Kernkompetenzen</h3>
-      <ul id="inspector-list" class="inspector__list"></ul>
-
-      <div id="inspector-references" class="inspector__references" hidden></div>
-
-      <div class="inspector__nav">
-        <button id="inspector-prev" class="hud-btn" type="button" data-i18n="prevBtn">← Vorheriges</button>
-        <button id="inspector-next" class="hud-btn hud-btn--amber" type="button" data-i18n="nextBtn">Nächstes →</button>
-      </div>
+        <div class="inspector__nav">
+          <button id="inspector-prev" class="hud-btn" type="button" data-i18n="prevBtn">← Vorheriges</button>
+          <button id="inspector-next" class="hud-btn hud-btn--amber" type="button" data-i18n="nextBtn">Nächstes →</button>
+        </div>
+      </article>
     </aside>
 
     <!-- 2-Click Privacy YouTube Hologram Modal (iframe is ONLY created on user click!) -->
@@ -353,55 +395,83 @@
       </div>
     </section>
 
-    <!-- Fullscreen Cinematic Navigation Menu -->
-    <nav id="menu-overlay" class="menu-overlay" aria-label="Main Navigation">
-      <button id="menu-close" class="menu-overlay__close" type="button" data-i18n="menuClose">SCHLIESSEN [ESC]</button>
-      <div class="menu-nav">
-        <button class="menu-nav__item" data-menu-target="home" type="button">
-          <span class="menu-nav__num">00</span>
-          <span class="menu-nav__label" data-i18n="menuHome">Startseite / Hologramm</span>
-        </button>
-        <button class="menu-nav__item" data-menu-target="maschinenbau" type="button">
-          <span class="menu-nav__num">01</span>
-          <span class="menu-nav__label" data-i18n-disc="maschinenbau">Maschinenbau &amp; Smart Factory</span>
-        </button>
-        <button class="menu-nav__item" data-menu-target="kfz" type="button">
-          <span class="menu-nav__num">02</span>
-          <span class="menu-nav__label" data-i18n-disc="kfz">Kfz-Mechatronik</span>
-        </button>
-        <button class="menu-nav__item" data-menu-target="it" type="button">
-          <span class="menu-nav__num">03</span>
-          <span class="menu-nav__label" data-i18n-disc="it">IT-Architektur &amp; Service Ownership</span>
-        </button>
-        <button class="menu-nav__item" data-menu-target="finanzen" type="button">
-          <span class="menu-nav__num">04</span>
-          <span class="menu-nav__label" data-i18n-disc="finanzen">Finanzarchitektur &amp; Analytik</span>
-        </button>
-        <button class="menu-nav__item" data-menu-target="uplink" type="button">
-          <span class="menu-nav__num">05</span>
-          <span class="menu-nav__label" data-i18n="menuUplink">About Me</span>
-        </button>
-        <button class="menu-nav__item" data-menu-target="system" type="button">
-          <span class="menu-nav__num">06</span>
-          <span class="menu-nav__label" data-i18n="menuDeck">Kompetenz-Übersicht</span>
-        </button>
+    <!-- Center-Stage Holographic Command Matrix Menu -->
+    <nav id="menu-overlay" class="menu-overlay" aria-label="Main Navigation" aria-hidden="true">
+      <div class="menu-holo-backdrop" aria-hidden="true"></div>
+
+      <!-- Rotating concentric holographic CAD projection rings behind menu -->
+      <div class="menu-holo-rings" aria-hidden="true">
+        <span class="holo-ring holo-ring--outer"></span>
+        <span class="holo-ring holo-ring--mid"></span>
+        <span class="holo-ring holo-ring--inner"></span>
+        <span class="holo-crosshair holo-crosshair--h"></span>
+        <span class="holo-crosshair holo-crosshair--v"></span>
       </div>
 
-      <!-- Language Switcher inside Menu for effortless mobile access -->
-      <div class="menu-lang-row">
-        <div class="lang-switcher" role="group" aria-label="Language">
-          <button type="button" class="lang-btn is-active" data-lang-btn="de" aria-pressed="true">DE</button>
-          <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="false">EN</button>
-          <button type="button" class="lang-btn" data-lang-btn="pt" aria-pressed="false">PT</button>
+      <!-- Centered Floating Holographic Projection Console -->
+      <div class="menu-holo-shell">
+        <div class="menu-holo-scanline" aria-hidden="true"></div>
+
+        <div class="menu-holo-header">
+          <div class="menu-holo-header__id">
+            <span class="status-dot"></span>
+            <div>
+              <div class="menu-holo-header__tag">COMMAND.MATRIX // HOLO-NAV</div>
+              <div class="menu-holo-header__title">MACASI SOLUTIONS</div>
+            </div>
+          </div>
+          <button id="menu-close" class="menu-overlay__close" type="button" data-i18n="menuClose">SCHLIESSEN [ESC]</button>
         </div>
-      </div>
 
-      <div class="menu-legal-row">
-        <a href="./v1/index.html" class="menu-v1-link" data-i18n="designV1Switch">↺ Design V1 (Dark Vault)</a>
-        <button type="button" data-legal-open="impressum" data-i18n="legalImpressum">Impressum</button>
-        <button type="button" data-legal-open="datenschutz" data-i18n="legalDatenschutz">Datenschutz</button>
+        <div class="menu-nav">
+          <button class="menu-nav__item menu-nav__item--home" data-menu-target="home" type="button">
+            <span class="menu-nav__num">00 // LAB</span>
+            <span class="menu-nav__label" data-i18n="menuHome">Startseite / Hologramm</span>
+          </button>
+          <button class="menu-nav__item" data-menu-target="maschinenbau" type="button">
+            <span class="menu-nav__num">01 // MECH</span>
+            <span class="menu-nav__label" data-i18n-disc="maschinenbau">Maschinenbau &amp; Smart Factory</span>
+          </button>
+          <button class="menu-nav__item" data-menu-target="kfz" type="button">
+            <span class="menu-nav__num">02 // AUTO</span>
+            <span class="menu-nav__label" data-i18n-disc="kfz">Kfz-Mechatronik</span>
+          </button>
+          <button class="menu-nav__item" data-menu-target="it" type="button">
+            <span class="menu-nav__num">03 // SYS</span>
+            <span class="menu-nav__label" data-i18n-disc="it">IT-Architektur &amp; Service Ownership</span>
+          </button>
+          <button class="menu-nav__item" data-menu-target="finanzen" type="button">
+            <span class="menu-nav__num">04 // FIN</span>
+            <span class="menu-nav__label" data-i18n-disc="finanzen">Finanzarchitektur &amp; Analytik</span>
+          </button>
+          <button class="menu-nav__item menu-nav__item--amber" data-menu-target="uplink" type="button">
+            <span class="menu-nav__num">05 // PROFILE</span>
+            <span class="menu-nav__label" data-i18n="menuUplink">About Me</span>
+          </button>
+          <button class="menu-nav__item" data-menu-target="system" type="button">
+            <span class="menu-nav__num">06 // GRID</span>
+            <span class="menu-nav__label" data-i18n="menuDeck">Kompetenz-Übersicht</span>
+          </button>
+        </div>
+
+        <div class="menu-holo-dock">
+          <div class="menu-lang-row">
+            <div class="lang-switcher" role="group" aria-label="Language">
+              <button type="button" class="lang-btn is-active" data-lang-btn="de" aria-pressed="true">DE</button>
+              <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="false">EN</button>
+              <button type="button" class="lang-btn" data-lang-btn="pt" aria-pressed="false">PT</button>
+            </div>
+          </div>
+
+          <div class="menu-legal-row">
+            <a href="./v1/index.html" class="menu-v1-link" data-i18n="designV1Switch">↺ Design V1 (Dark Vault)</a>
+            <button type="button" data-legal-open="impressum" data-i18n="legalImpressum">Impressum</button>
+            <button type="button" data-legal-open="datenschutz" data-i18n="legalDatenschutz">Datenschutz</button>
+          </div>
+        </div>
+
+        <div class="menu-footer" data-i18n="menuFooter">TASTEN 1–5: MODUL-DIREKTWAHL · ←/→: NAVIGATION · ESC: ZURÜCK</div>
       </div>
-      <div class="menu-footer" data-i18n="menuFooter">TASTEN 1–5: MODUL-DIREKTWAHL · ←/→: NAVIGATION · ESC: ZURÜCK</div>
     </nav>
 
     <!-- Permanent 1-Click Legal Footer (Reachable from EVERY section) -->
@@ -426,6 +496,6 @@
       </div>
     </div>
 
-    <script type="module" src="./js/app.js?v=2.7"></script>
+    <script type="module" src="./js/app.js?v=3.0"></script>
   </body>
 </html>
