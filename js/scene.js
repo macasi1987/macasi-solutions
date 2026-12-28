@@ -772,6 +772,8 @@ function buildUplink3DHologram(type) {
 function buildLabPortalDoors() {
   const group = new THREE.Group();
   group.position.set(0, 0, 0.22);
+  // Completely hidden during language flag selection so ZERO seam/bar cuts behind the flags!
+  group.visible = false;
 
   const doorW = 9.2;
   const doorH = 11.2;
@@ -781,40 +783,40 @@ function buildLabPortalDoors() {
     const xBase = side < 0 ? -doorW / 2 : doorW / 2;
     panel.position.set(xBase, 0, 0);
 
-    // Brushed dark titanium blast-glass door leaf
+    // Brushed dark titanium blast-glass door leaf (starts transparent, fades in ONLY after flags dissolve!)
     const leafMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#09111d'),
-      metalness: 0.85,
+      color: new THREE.Color('#0a1321'),
+      metalness: 0.84,
       roughness: 0.34,
       emissive: new THREE.Color('#040a14'),
-      emissiveIntensity: 0.5
+      emissiveIntensity: 0.55,
+      transparent: true,
+      opacity: 0.0
     });
     const leaf = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.16), leafMat);
     panel.add(leaf);
 
-    // Subtle recessed architectural HUD grid lines etched cleanly into the outer door wings
-    // (kept clear of the center axis so ZERO vertical bar cuts behind the middle 3D flag!)
+    // Clean architectural futuristic door frame lines etched into each door wing
     const linePts = [];
-    const midX = side < 0 ? doorW / 2 - 1.65 : -doorW / 2 + 1.65;
+    const innerEdgeX = side < 0 ? doorW / 2 - 0.18 : -doorW / 2 + 0.18;
     const outerEdgeX = side < 0 ? -doorW / 2 + 1.2 : doorW / 2 - 1.2;
     linePts.push(
-      new THREE.Vector3(outerEdgeX, 2.2, 0.095),
-      new THREE.Vector3(midX, 2.2, 0.095),
-      new THREE.Vector3(outerEdgeX, -2.2, 0.095),
-      new THREE.Vector3(midX, -2.2, 0.095)
+      new THREE.Vector3(innerEdgeX, -doorH * 0.44, 0.095),
+      new THREE.Vector3(innerEdgeX, doorH * 0.44, 0.095),
+      new THREE.Vector3(outerEdgeX, 2.0, 0.095),
+      new THREE.Vector3(innerEdgeX, 2.0, 0.095),
+      new THREE.Vector3(outerEdgeX, -2.0, 0.095),
+      new THREE.Vector3(innerEdgeX, -2.0, 0.095)
     );
-    const lines = new THREE.LineSegments(
-      new THREE.BufferGeometry().setFromPoints(linePts),
-      new THREE.LineBasicMaterial({
-        color: 0x38bdf8,
-        transparent: true,
-        opacity: 0.14
-      })
-    );
+    const lineMat = new THREE.LineBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.0
+    });
+    const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(linePts), lineMat);
     panel.add(lines);
 
-    // Thin inner bevel edge strip — completely hidden (opacity: 0) during language selection,
-    // illuminates softly ONLY while the twin doors slide apart!
+    // Subtle luminous cyan inner bevel strip along each sliding door edge
     const edgeMat = new THREE.MeshBasicMaterial({
       color: 0x38bdf8,
       transparent: true,
@@ -822,19 +824,18 @@ function buildLabPortalDoors() {
       blending: THREE.AdditiveBlending,
       depthWrite: false
     });
-    const edgeStrip = new THREE.Mesh(new THREE.PlaneGeometry(0.018, doorH * 0.92), edgeMat);
-    edgeStrip.position.set(side < 0 ? doorW / 2 - 0.01 : -doorW / 2 + 0.01, 0, 0.095);
+    const edgeStrip = new THREE.Mesh(new THREE.PlaneGeometry(0.028, doorH * 0.9), edgeMat);
+    edgeStrip.position.set(side < 0 ? doorW / 2 - 0.015 : -doorW / 2 + 0.015, 0, 0.095);
     panel.add(edgeStrip);
 
-    return { panel, xBase, edgeMat };
+    return { panel, xBase, leafMat, lineMat, edgeMat };
   };
 
   const left = makeDoorPanel(-1);
   const right = makeDoorPanel(1);
   group.add(left.panel, right.panel);
 
-  // Ultra-fine vertical Cyan Laser Unlock Seam — invisible during flag selection (ZERO vertical bar!),
-  // ignites briefly for 0.16s the instant a flag is clicked to unlock & part both doors!
+  // Cyan Laser Lock Seam — ONLY appears after the flags dissolve, unlocks, then doors slide apart!
   const seamMat = new THREE.MeshBasicMaterial({
     color: 0x67e8f9,
     transparent: true,
@@ -842,7 +843,7 @@ function buildLabPortalDoors() {
     blending: THREE.AdditiveBlending,
     depthWrite: false
   });
-  const seamBar = new THREE.Mesh(new THREE.PlaneGeometry(0.014, doorH * 0.88), seamMat);
+  const seamBar = new THREE.Mesh(new THREE.PlaneGeometry(0.022, doorH * 0.86), seamMat);
   seamBar.position.set(0, 0, 0.11);
   group.add(seamBar);
 
@@ -850,6 +851,8 @@ function buildLabPortalDoors() {
     group,
     left: left.panel,
     right: right.panel,
+    leafMats: [left.leafMat, right.leafMat],
+    lineMats: [left.lineMat, right.lineMat],
     edgeMats: [left.edgeMat, right.edgeMat],
     seamBar,
     seamMat
@@ -1974,7 +1977,9 @@ export class WorkshopScene {
     this.ambientDust.mesh.renderOrder = 26;
     this.stageGroup.add(this.ambientDust.mesh);
 
-    // Keep Startseite hero stage cleanly hidden until the visitor selects a 3D Flag!
+    // Keep Startseite lab backdrop, hero stage & portal doors hidden while 3D Flags shine in pure dark space!
+    if (this.bgMesh) this.bgMesh.visible = false;
+    if (this.labDoors) this.labDoors.group.visible = false;
     if (this.centerGroup) this.centerGroup.visible = false;
     if (this.typoMesh) this.typoMesh.visible = false;
     this.hologramGroup.visible = false;
@@ -1989,12 +1994,14 @@ export class WorkshopScene {
   }
 
   /**
-   * Materializes the 3 freestanding 3D Holographic Flags (DE / EN / PT) on boot.
+   * Materializes the 3 freestanding 3D Holographic Flags (DE / EN / PT) on boot
+   * over a completely clean, seam-free dark stage (ZERO vertical door bar!).
    */
   showBootFlags() {
     this.isBootFlagsActive = true;
     this.bootFlagsGroup.visible = true;
-    if (this.labDoors) this.labDoors.group.visible = true;
+    if (this.bgMesh) this.bgMesh.visible = false;
+    if (this.labDoors) this.labDoors.group.visible = false;
     this._applyBootFlagsResponsiveLayout();
 
     const tl = gsap.timeline();
@@ -2032,68 +2039,98 @@ export class WorkshopScene {
   }
 
   /**
-   * Cinematic Walk-Through-The-Door Boot Sequence:
-   * 1) The 3 freestanding 3D Flags disperse into stardust
-   * 2) Vertical Cyan Laser Lock Seam disengages -> Twin Lab Doors slide apart!
-   * 3) Camera physically steps FORWARD through the open doorway (FOV 50 -> 42)
-   *    into the sunlit Loft Engineering Lab!
-   * 4) 4 holographic glass panels rise from the curved console emitters &
-   *    Mário's hologram materializes right in center foreground!
+   * Cinematic 3-Beat Walk-Through-The-Door Boot Sequence:
+   * 1) (0.00s -> 0.42s) The 3 freestanding 3D Flags dissolve cleanly into glowing stardust
+   * 2) (0.34s -> 0.66s) ONLY AFTER the flags dissolve, the futuristic Titanium Lab Portal Door
+   *    materializes cleanly into view with its cyan laser lock seam & unlocks!
+   * 3) (0.68s -> 2.15s) Both door leaves slide apart while the 3D camera physically steps FORWARD
+   *    through the open doorway (FOV 50 -> 42) into the Dark Console Lab as all 5 holograms rise!
    */
   playIntro() {
     const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+    this.isCameraTransitioning = true;
 
-    // 1. Dissolve the 3 boot flags into glowing stardust
+    // 1. Dissolve all 3 boot flags cleanly into glowing stardust FIRST (door still hidden!)
     if (this.isBootFlagsActive && this.bootFlagsGroup) {
       this.isBootFlagsActive = false;
       this.hoveredBootLang = null;
       this.bootFlags.forEach((f) => {
-        tl.to(f.particleMat.uniforms.uDisperse, { value: 1.15, duration: 0.42, ease: 'power2.in' }, 0);
+        tl.to(f.particleMat.uniforms.uDisperse, { value: 1.18, duration: 0.4, ease: 'power2.in' }, 0);
         tl.to(f.particleMat.uniforms.uOpacity, { value: 0.0, duration: 0.36 }, 0);
-        tl.to(f.flagMat.uniforms.uOpacity, { value: 0.0, duration: 0.3 }, 0);
-        tl.to([f.ringA.material, f.ringB.material], { opacity: 0.0, duration: 0.28 }, 0);
+        tl.to(f.flagMat.uniforms.uOpacity, { value: 0.0, duration: 0.28 }, 0);
+        tl.to([f.ringA.material, f.ringB.material], { opacity: 0.0, duration: 0.26 }, 0);
       });
       tl.call(
         () => {
           this.bootFlagsGroup.visible = false;
         },
         null,
-        0.44
+        0.42
       );
     }
 
-    // 2. Unhide Loft Lab hero layers (keep V1 dark centerGroup & typoMesh permanently hidden in V2!)
-    this._restoreHeroStage();
-    this.isCameraTransitioning = true;
-
-    // 3. Sliding Lab Portal Door Walk-Through Effect!
+    // 2. Materialize the closed Lab Portal Door ONLY AFTER the flags have dissolved!
     if (this.labDoors) {
-      this.labDoors.group.visible = true;
-      // Brief hairline laser unlock pulse ONLY on click, then retract & slide both doors apart
-      tl.to(this.labDoors.seamMat, { opacity: 0.72, duration: 0.11, ease: 'power2.out' }, 0.02);
-      tl.to(this.labDoors.seamBar.scale, { y: 0.0, duration: 0.22, ease: 'power2.in' }, 0.12);
-      tl.to(this.labDoors.seamMat, { opacity: 0.0, duration: 0.22 }, 0.12);
-      if (this.labDoors.edgeMats) {
-        tl.to(this.labDoors.edgeMats, { opacity: 0.36, duration: 0.18 }, 0.14);
-        tl.to(this.labDoors.edgeMats, { opacity: 0.0, duration: 0.45 }, 0.85);
-      }
-      // Slide Left & Right Titanium-Glass Doors smoothly apart
-      tl.to(this.labDoors.left.position, { x: -14.8, duration: 1.18, ease: 'power3.inOut' }, 0.16);
-      tl.to(this.labDoors.right.position, { x: 14.8, duration: 1.18, ease: 'power3.inOut' }, 0.16);
+      const doors = this.labDoors;
       tl.call(
         () => {
-          this.labDoors.group.visible = false;
+          doors.group.visible = true;
+          doors.seamBar.scale.y = 1.0;
+          doors.left.position.x = -4.6;
+          doors.right.position.x = 4.6;
         },
         null,
-        1.38
+        0.34
       );
+      // Fade in the brushed titanium door leaves + etched lines + cyan unlock seam
+      tl.to(doors.leafMats, { opacity: 1.0, duration: 0.26, ease: 'power2.out' }, 0.35);
+      tl.to(doors.lineMats, { opacity: 0.26, duration: 0.26, ease: 'power2.out' }, 0.36);
+      tl.to(doors.edgeMats, { opacity: 0.42, duration: 0.22, ease: 'power2.out' }, 0.38);
+      tl.to(doors.seamMat, { opacity: 0.82, duration: 0.2, ease: 'power2.out' }, 0.38);
+
+      // Once the closed door fully seals the screen (0.62s), unhide the Console Lab behind it!
+      tl.call(
+        () => {
+          if (this.bgMesh) this.bgMesh.visible = true;
+          this._restoreHeroStage();
+          this.frames.forEach((f) => {
+            const targetS = f.responsiveScale || 1;
+            f.group.scale.set(targetS * 0.85, 0.05, targetS);
+          });
+        },
+        null,
+        0.62
+      );
+
+      // Unlock laser seam (0.62s -> 0.80s) & slide both massive door leaves apart!
+      tl.to(doors.seamBar.scale, { y: 0.0, duration: 0.2, ease: 'power2.in' }, 0.62);
+      tl.to(doors.seamMat, { opacity: 0.0, duration: 0.2 }, 0.62);
+      tl.to(doors.left.position, { x: -14.8, duration: 1.15, ease: 'power3.inOut' }, 0.72);
+      tl.to(doors.right.position, { x: 14.8, duration: 1.15, ease: 'power3.inOut' }, 0.72);
+      tl.to(doors.edgeMats, { opacity: 0.0, duration: 0.35 }, 1.45);
+      tl.call(
+        () => {
+          doors.group.visible = false;
+        },
+        null,
+        1.92
+      );
+    } else {
+      if (this.bgMesh) this.bgMesh.visible = true;
+      this._restoreHeroStage();
     }
 
-    // Physical walk-through camera dolly forward + subtle cinematic FOV glide
+    // 3. Physical walk-through camera dolly forward through the opening doorway + FOV 50 -> 42!
     const startZ = this.baseCameraPos.z + 3.25;
-    this.camera.position.set(0, 0.24, startZ);
-    this.camera.fov = 50;
-    this.camera.updateProjectionMatrix();
+    tl.call(
+      () => {
+        this.camera.position.set(0, 0.22, startZ);
+        this.camera.fov = 50;
+        this.camera.updateProjectionMatrix();
+      },
+      null,
+      0.62
+    );
 
     tl.to(
       this.camera.position,
@@ -2101,55 +2138,54 @@ export class WorkshopScene {
         x: this.baseCameraPos.x,
         y: this.baseCameraPos.y,
         z: this.baseCameraPos.z,
-        duration: 1.75,
+        duration: 1.65,
         ease: 'power3.inOut',
         onComplete: () => {
           this.isCameraTransitioning = false;
         }
       },
-      0.18
+      0.72
     );
 
     tl.to(
       this.camera,
       {
         fov: 42,
-        duration: 1.75,
+        duration: 1.65,
         ease: 'power3.inOut',
         onUpdate: () => this.camera.updateProjectionMatrix()
       },
-      0.18
+      0.72
     );
 
     tl.to(
       this.cameraTarget,
-      { x: 0, y: 0, z: 0, duration: 1.45, ease: 'power2.out' },
-      0.18
+      { x: 0, y: 0, z: 0, duration: 1.4, ease: 'power2.out' },
+      0.72
     );
 
-    tl.to(this.beamMat.uniforms.uIntensity, { value: 0.52, duration: 1.6 }, 0.35);
+    tl.to(this.beamMat.uniforms.uIntensity, { value: 0.52, duration: 1.4 }, 0.85);
 
-    // 4. Holographic glass panels rise smoothly out of the curved console emitter pads!
+    // 4. Holographic glass panels rise smoothly out of the 4 outer console lamps!
     this.frames.forEach((f, idx) => {
       const targetS = f.responsiveScale || 1;
-      f.group.scale.set(targetS * 0.85, 0.05, targetS);
       tl.to(
         f.group.scale,
-        { x: targetS, y: targetS, z: targetS, duration: 1.15, ease: 'expo.out' },
-        0.55 + idx * 0.09
+        { x: targetS, y: targetS, z: targetS, duration: 1.1, ease: 'expo.out' },
+        1.02 + idx * 0.08
       );
     });
 
-    // 5. Coalesce Mário's hologram right out of the center console emitter pad!
+    // 5. Coalesce Mário's hologram right out of the center console emitter lamp!
     tl.to(
       this.hologramParticleMat.uniforms.uDisperse,
-      { value: 0.0, duration: 1.95, ease: 'expo.out' },
-      0.55
+      { value: 0.0, duration: 1.85, ease: 'expo.out' },
+      1.02
     );
     tl.to(
       this.hologramMat.uniforms.uReveal,
-      { value: 1.25, duration: 1.65, ease: 'power2.inOut' },
-      0.72
+      { value: 1.25, duration: 1.55, ease: 'power2.inOut' },
+      1.15
     );
   }
 

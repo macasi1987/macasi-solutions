@@ -300,10 +300,10 @@ export class HologramAudioEngine {
         osc.stop(now + 1.3);
       });
 
-      // 1b. Subtle pneumatic low-sine Lab Portal Door open glide (pure sine, zero noise!)
+      // 1b. Subtle pneumatic low-sine Lab Portal Door open glide synced with doors parting at 0.70s!
       const doorOsc = ctx.createOscillator();
       const doorEnv = ctx.createGain();
-      const dt0 = now + 0.14;
+      const dt0 = now + 0.68;
       doorOsc.type = 'sine';
       doorOsc.frequency.setValueAtTime(88.0, dt0);
       doorOsc.frequency.exponentialRampToValueAtTime(54.0, dt0 + 0.72);
@@ -317,9 +317,9 @@ export class HologramAudioEngine {
 
       // 2. Crisp Hologram Matrix Lock-In Chime
       [
-        { offset: 0.34, freq: 587.33, vol: 0.035 },
-        { offset: 0.48, freq: 880.0, vol: 0.042 },
-        { offset: 0.62, freq: 1174.66, vol: 0.036 }
+        { offset: 0.42, freq: 587.33, vol: 0.035 },
+        { offset: 0.56, freq: 880.0, vol: 0.042 },
+        { offset: 0.7, freq: 1174.66, vol: 0.036 }
       ].forEach(({ offset, freq, vol }) => {
         const t0 = now + offset;
         const osc = ctx.createOscillator();
@@ -335,7 +335,7 @@ export class HologramAudioEngine {
         osc.stop(t0 + 0.42);
       });
 
-      // 3. Play studio-processed local robotic welcome voice in the selected language!
+      // 3. Play studio-processed local robotic welcome voice right as you step through the open door!
       const voiceBuf = await this._loadWelcomeVoice(lang);
       if (voiceBuf && this.masterEnabled && this.sfxEnabled) {
         const voiceSrc = ctx.createBufferSource();
@@ -344,7 +344,7 @@ export class HologramAudioEngine {
         voiceGain.gain.value = 0.84;
         voiceSrc.connect(voiceGain);
         voiceGain.connect(this.sfxGain);
-        const playAt = Math.max(ctx.currentTime + 0.02, now + 0.68);
+        const playAt = Math.max(ctx.currentTime + 0.02, now + 0.96);
         voiceSrc.start(playAt);
       }
     }
