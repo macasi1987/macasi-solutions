@@ -17,8 +17,8 @@
     />
 
     <!-- 100 % Lokale Schriftarten (DSGVO-konform, Zero External Requests) -->
-    <link rel="stylesheet" href="./css/fonts.css?v=2.6" />
-    <link rel="stylesheet" href="./css/styles.css?v=2.6" />
+    <link rel="stylesheet" href="./css/fonts.css?v=2.7" />
+    <link rel="stylesheet" href="./css/styles.css?v=2.7" />
 
     <!-- Lokale GSAP & Three.js Bundles (100 % Offline / Zero CDN Requests) -->
     <script src="./public/vendor/gsap.min.js"></script>
@@ -51,7 +51,11 @@
           <p class="boot-flag-header__sub">SPRACHE WÄHLEN · SELECT LANGUAGE · ESCOLHER IDIOMA</p>
         </div>
 
-        <!-- Open center click-through for the 3 floating 3D Hologram Flags -->
+        <!-- Open center click-through + invisible native touch hitboxes aligned live over each 3D Flag -->
+        <button id="boot-hit-de" type="button" class="boot-flag-hitbox" data-boot-lang="de" aria-label="Deutsch starten"></button>
+        <button id="boot-hit-en" type="button" class="boot-flag-hitbox" data-boot-lang="en" aria-label="Start in English"></button>
+        <button id="boot-hit-pt" type="button" class="boot-flag-hitbox" data-boot-lang="pt" aria-label="Iniciar em Português"></button>
+
         <div class="boot-flag-labels">
           <button type="button" class="boot-flag-label boot-flag-label--gold" data-boot-lang="de">
             <span class="boot-flag-label__name">DEUTSCH</span>
@@ -294,7 +298,24 @@
           </p>
         </div>
 
-        <!-- Open transparent middle window so mouse interacts directly with the 3D WebGL Holograms! -->
+        <!-- Open transparent middle window + invisible native links synced live over the 3D LinkedIn & XING Holograms (iOS Safari immune!) -->
+        <a
+          id="uplink-hit-linkedin"
+          class="uplink-holo-hitbox"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="LinkedIn Profil öffnen"
+        ></a>
+        <a
+          id="uplink-hit-xing"
+          class="uplink-holo-hitbox"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="XING Profil öffnen"
+        ></a>
+
         <div class="uplink-holo-captions">
           <a
             id="uplink-linkedin"
@@ -405,6 +426,6 @@
       </div>
     </div>
 
-    <script type="module" src="./js/app.js?v=2.6"></script>
+    <script type="module" src="./js/app.js?v=2.7"></script>
   </body>
 </html>

@@ -241,7 +241,7 @@ export class HologramAudioEngine {
     const key = ['de', 'en', 'pt'].includes(lang) ? lang : 'en';
     if (this.welcomeBuffers[key] || !this.ctx) return this.welcomeBuffers[key] || null;
     try {
-      const resp = await fetch(`./public/audio/welcome-${key}.wav?v=mario1`);
+      const resp = await fetch(`./public/audio/welcome-${key}.wav?v=mario2`);
       if (!resp.ok) return null;
       const arr = await resp.arrayBuffer();
       this.welcomeBuffers[key] = await this.ctx.decodeAudioData(arr);
@@ -335,31 +335,31 @@ export class HologramAudioEngine {
         osc.stop(t0 + 0.42);
       });
 
-      // 3. Play studio-processed local robotic welcome voice right as you step through the open door!
+      // 3. Play studio-processed stereo digital-hall robotic welcome voice!
       const voiceBuf = await this._loadWelcomeVoice(lang);
       if (voiceBuf && this.masterEnabled && this.sfxEnabled) {
         const voiceSrc = ctx.createBufferSource();
         voiceSrc.buffer = voiceBuf;
         const voiceGain = ctx.createGain();
-        voiceGain.gain.value = 0.84;
+        voiceGain.gain.value = 0.92;
         voiceSrc.connect(voiceGain);
         voiceGain.connect(this.sfxGain);
-        const playAt = Math.max(ctx.currentTime + 0.02, now + 0.96);
+        const playAt = Math.max(ctx.currentTime + 0.02, now + 0.92);
         voiceSrc.start(playAt);
       }
     }
 
-    // 4. Gently fade in relaxing ambient lounge music right as the welcome finishes
+    // 4. Gently fade in relaxing ambient lounge music right as the hall echo blooms
     setTimeout(() => {
       if (this.masterEnabled && this.musicEnabled) {
         this._startAmbient();
         const t = this.ctx ? this.ctx.currentTime : 0;
         if (this.ctx) {
           this.musicGain.gain.cancelScheduledValues(t);
-          this.musicGain.gain.setTargetAtTime(1.0, t, 1.1);
+          this.musicGain.gain.setTargetAtTime(1.0, t, 1.25);
         }
       }
-    }, 1850);
+    }, 2650);
   }
 
   enable(fromManualToggle = true) {

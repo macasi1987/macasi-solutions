@@ -1,8 +1,8 @@
-import { DISCIPLINES } from './data.js?v=2.6';
-import { WorkshopScene } from './scene.js?v=2.6';
-import { PROFILE_CONFIG } from '../src/config/profileConfig.js?v=2.6';
-import { hologramAudio } from '../src/utils/hologramAudio.js?v=2.6';
-import { TRANSLATIONS, SUPPORTED_LANGS } from '../src/i18n/translations.js?v=2.6';
+import { DISCIPLINES } from './data.js?v=2.7';
+import { WorkshopScene } from './scene.js?v=2.7';
+import { PROFILE_CONFIG } from '../src/config/profileConfig.js?v=2.7';
+import { hologramAudio } from '../src/utils/hologramAudio.js?v=2.7';
+import { TRANSLATIONS, SUPPORTED_LANGS } from '../src/i18n/translations.js?v=2.7';
 
 // DOM Elements
 const canvas = document.getElementById('webgl-stage');
@@ -74,8 +74,21 @@ const carouselCloseBtn = document.getElementById('carousel-close-btn');
 const uplinkStage = document.getElementById('uplink-stage');
 const uplinkLinkedin = document.getElementById('uplink-linkedin');
 const uplinkXing = document.getElementById('uplink-xing');
+const uplinkHitLinkedin = document.getElementById('uplink-hit-linkedin');
+const uplinkHitXing = document.getElementById('uplink-hit-xing');
 const uplinkPrevBtn = document.getElementById('uplink-prev-btn');
 const uplinkHomeBtn = document.getElementById('uplink-home-btn');
+
+// Invisible native touch hitboxes projected over the 3D Boot Flags (iOS Safari bulletproof!)
+const bootHitboxes = {
+  de: document.getElementById('boot-hit-de'),
+  en: document.getElementById('boot-hit-en'),
+  pt: document.getElementById('boot-hit-pt')
+};
+const uplinkHitboxes = {
+  linkedin: uplinkHitLinkedin,
+  xing: uplinkHitXing
+};
 
 // Menu Overlay
 const menuBtn = document.getElementById('menu-btn');
@@ -278,6 +291,7 @@ function launchExperience(lang = currentLang) {
 
   document.body.classList.remove('is-boot-selecting');
   preloader.classList.add('is-done');
+  resetHitboxesOffscreen();
   scene.playIntro();
 }
 
@@ -297,16 +311,55 @@ bootSilentToggle.addEventListener('click', () => {
 // SYNC PROFILE_CONFIG INTO UPLINK
 // ============================================================================
 function initProfileConfigBindings() {
-  uplinkLinkedin.href = isSafeExternalUrl(PROFILE_CONFIG.LINKEDIN_URL)
+  const safeLi = isSafeExternalUrl(PROFILE_CONFIG.LINKEDIN_URL)
     ? PROFILE_CONFIG.LINKEDIN_URL
     : '#';
-  uplinkXing.href = isSafeExternalUrl(PROFILE_CONFIG.XING_URL)
+  const safeXi = isSafeExternalUrl(PROFILE_CONFIG.XING_URL)
     ? PROFILE_CONFIG.XING_URL
     : '#';
+
+  uplinkLinkedin.href = safeLi;
+  uplinkXing.href = safeXi;
+  if (uplinkHitLinkedin) uplinkHitLinkedin.href = safeLi;
+  if (uplinkHitXing) uplinkHitXing.href = safeXi;
 
   document.querySelectorAll('.uplink-holo-label').forEach((el) => {
     el.addEventListener('pointerenter', () => hologramAudio.playHover());
     el.addEventListener('click', () => hologramAudio.playClick());
+  });
+
+  // Sync hover glow, sound & particle excitation for invisible native 3D logo hitboxes
+  Object.entries(uplinkHitboxes).forEach(([id, el]) => {
+    if (!el) return;
+    el.addEventListener('pointerenter', (e) => {
+      scene.setHoveredUplink(id);
+      if (e.pointerType !== 'touch') {
+        hologramAudio.playHover();
+        cursorReticle.classList.add('is-hovering');
+      }
+    });
+    el.addEventListener('pointerleave', () => {
+      scene.setHoveredUplink(null);
+      cursorReticle.classList.remove('is-hovering');
+    });
+    el.addEventListener('click', () => {
+      hologramAudio.playClick();
+    });
+  });
+
+  // Sync hover glow & zoom for invisible native 3D boot flag hitboxes
+  Object.entries(bootHitboxes).forEach(([lang, el]) => {
+    if (!el) return;
+    el.addEventListener('pointerenter', (e) => {
+      scene.setHoveredBootFlag(lang);
+      if (e.pointerType !== 'touch') {
+        cursorReticle.classList.add('is-hovering');
+      }
+    });
+    el.addEventListener('pointerleave', () => {
+      scene.setHoveredBootFlag(null);
+      cursorReticle.classList.remove('is-hovering');
+    });
   });
 }
 
@@ -444,6 +497,26 @@ function renderSystemDeck() {
 const scene = new WorkshopScene(canvas, {
   onSwipeThrow: (dir) => hologramAudio.playWhoosh(dir),
   onLaserScan: () => hologramAudio.playScan(),
+  onProjectedHitboxes: ({ bootFlags, uplink }) => {
+    if (bootFlags) {
+      bootFlags.forEach((b) => {
+        const el = bootHitboxes[b.lang];
+        if (!el) return;
+        el.style.width = `${b.w.toFixed(1)}px`;
+        el.style.height = `${b.h.toFixed(1)}px`;
+        el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      });
+    }
+    if (uplink) {
+      uplink.forEach((u) => {
+        const el = uplinkHitboxes[u.id];
+        if (!el) return;
+        el.style.width = `${u.w.toFixed(1)}px`;
+        el.style.height = `${u.h.toFixed(1)}px`;
+        el.style.transform = `translate3d(${u.x.toFixed(1)}px, ${u.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      });
+    }
+  },
   onBootFlagHover: (lang, x, y) => {
     if (lang) {
       const map = {
@@ -772,10 +845,20 @@ function openUplinkSection() {
   }, 240);
 }
 
+function resetHitboxesOffscreen() {
+  Object.values(bootHitboxes).forEach((el) => {
+    if (el) el.style.transform = 'translate3d(-9999px, -9999px, 0) translate(-50%, -50%)';
+  });
+  Object.values(uplinkHitboxes).forEach((el) => {
+    if (el) el.style.transform = 'translate3d(-9999px, -9999px, 0) translate(-50%, -50%)';
+  });
+}
+
 function closeUplinkSection(resetCamera = true) {
   isUplinkOpen = false;
   document.body.classList.remove('is-uplink-open');
   uplinkStage.classList.remove('is-open');
+  resetHitboxesOffscreen();
   hoverPill.classList.remove('is-visible');
   canvas.classList.remove('is-pointer');
   cursorReticle.classList.remove('is-hovering');
@@ -865,7 +948,7 @@ window.addEventListener('pointermove', (e) => {
 window.addEventListener('pointerleave', () => scene.clearPointer());
 window.addEventListener('pointerup', (e) => {
   if (e.pointerType === 'touch') {
-    setTimeout(() => scene.clearPointer(), 120);
+    setTimeout(() => scene.clearPointer(), 280);
   }
 });
 document.addEventListener('mouseleave', () => scene.clearPointer());
@@ -884,8 +967,11 @@ brandHomeBtn.addEventListener('click', (e) => {
   closeDisciplineInspector(true);
 });
 
-canvas.addEventListener('click', () => {
-  const hit = scene.handleClick();
+let lastCanvasTapAt = 0;
+let touchDownPos = null;
+
+function handleCanvasActivate(clientX, clientY) {
+  const hit = scene.handleClick(clientX, clientY);
   if (hit && hit.type === 'boot-flag') {
     launchExperience(hit.lang);
     return;
@@ -918,6 +1004,32 @@ canvas.addEventListener('click', () => {
       closeDisciplineInspector(true);
     }
   }
+}
+
+// Direct touch tap detection on <canvas> so iOS Safari reacts instantaneously without hover prerequisite
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch') {
+    touchDownPos = { x: e.clientX, y: e.clientY, t: performance.now() };
+    scene.setPointer(e.clientX, e.clientY);
+  }
+});
+
+canvas.addEventListener('pointerup', (e) => {
+  if (e.pointerType === 'touch' && touchDownPos) {
+    const dist = Math.hypot(e.clientX - touchDownPos.x, e.clientY - touchDownPos.y);
+    const dt = performance.now() - touchDownPos.t;
+    touchDownPos = null;
+    if (dist < 16 && dt < 500) {
+      lastCanvasTapAt = performance.now();
+      handleCanvasActivate(e.clientX, e.clientY);
+    }
+  }
+});
+
+canvas.addEventListener('click', (e) => {
+  // Deduplicate if our touch pointerup handler just handled this exact tap
+  if (performance.now() - lastCanvasTapAt < 380) return;
+  handleCanvasActivate(e.clientX, e.clientY);
 });
 
 inspectorClose.addEventListener('click', () => {

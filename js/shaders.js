@@ -42,8 +42,8 @@ export const hologramFragmentShader = /* glsl */ `
         vec2 diff = uv - uWakePos[i];
         diff.x *= uAspect;
         float dist = length(diff);
-        float radius = 0.21;
-        float localField = smoothstep(radius, 0.02, dist) * strength;
+        float radius = 0.25;
+        float localField = smoothstep(radius, 0.015, dist) * strength;
         if (localField > field) {
           field = localField;
           pushDir = dist > 0.0001 ? normalize(diff) : vec2(0.0);
@@ -119,6 +119,7 @@ export const hologramFragmentShader = /* glsl */ `
  * shimmer, and glide smoothly back into the razor-sharp image.
  */
 export const hologramParticlesVertexShader = /* glsl */ `
+  uniform float uTime;
   uniform float uPixelRatio;
   uniform float uDisperse;
   uniform float uOpacity;
@@ -132,40 +133,53 @@ export const hologramParticlesVertexShader = /* glsl */ `
   varying vec3 vColor;
   varying float vAlpha;
   varying float vExcite;
+  varying float vRandom;
 
   void main() {
     vec3 pos = position + aOffset;
-
-    // Intro materialization scatter (uDisperse: 1 -> 0)
-    if (uDisperse > 0.001) {
-      vec3 explodeDir = normalize(vec3(
-        sin(aRandom * 43.17),
-        cos(aRandom * 29.31),
-        sin(aRandom * 71.13) * 0.8 + 0.35
-      ));
-      pos += explodeDir * uDisperse * (1.45 + aRandom * 2.4);
-    }
+    vRandom = aRandom;
 
     // Active energy: strictly 0 when idle and intro complete
     float energy = max(aExcite, uDisperse);
     vExcite = energy;
 
-    // Blend true portrait pixel color with luminous Cyan / Amber holographic shimmer
-    vec3 cyanShimmer = vec3(0.26, 0.90, 1.0);
-    vec3 amberShimmer = vec3(1.0, 0.74, 0.30);
-    // Right-lit pixels shimmer warmer amber, left-lit pixels shimmer icy cyan
-    float sideMix = smoothstep(-0.65, 0.85, position.x) * 0.65 + aRandom * 0.35;
-    vec3 shimmerCol = mix(cyanShimmer, amberShimmer, sideMix);
-    vColor = mix(aColor * 1.15, shimmerCol, clamp(energy * 0.68, 0.0, 0.78));
+    // Organic sandy wind-turbulence drift while particles are airborne (0 at rest!)
+    if (energy > 0.008) {
+      float t = uTime * 3.2 + aRandom * 31.4;
+      pos.x += sin(t * 1.15 + position.y * 2.4) * 0.055 * energy;
+      pos.y += cos(t * 0.92 + position.x * 2.1) * 0.042 * energy + energy * aRandom * 0.045;
+    }
+
+    // Intro materialization scatter (uDisperse: 1 -> 0) — fine sweeping sand cloud
+    if (uDisperse > 0.001) {
+      vec3 explodeDir = normalize(vec3(
+        sin(aRandom * 43.17) + 0.28,
+        cos(aRandom * 29.31) * 0.85 + 0.14,
+        sin(aRandom * 71.13) * 0.9 + 0.38
+      ));
+      pos += explodeDir * uDisperse * (1.85 + aRandom * 3.1);
+    }
+
+    // Blend true portrait pixel color with warm sandy gold & electric cyan dust
+    vec3 cyanShimmer = vec3(0.28, 0.92, 1.0);
+    vec3 sandAmber = vec3(1.0, 0.78, 0.36);
+    vec3 fineSand = vec3(0.96, 0.86, 0.64);
+    float sideMix = smoothstep(-0.62, 0.82, position.x) * 0.65 + aRandom * 0.35;
+    vec3 shimmerCol = mix(cyanShimmer, sandAmber, sideMix);
+    shimmerCol = mix(shimmerCol, fineSand, step(0.82, aRandom) * 0.45);
+    vColor = mix(aColor * 1.12, shimmerCol, clamp(energy * 0.76, 0.0, 0.84));
 
     // Zero alpha at rest -> 100% crisp portrait with no particle fog!
-    vAlpha = smoothstep(0.015, 0.24, energy) * uOpacity * (1.0 - uDisperse * 0.45);
+    float twinkle = 0.76 + 0.24 * sin(uTime * 13.0 + aRandom * 73.1);
+    vAlpha = smoothstep(0.012, 0.19, energy) * uOpacity * twinkle * (1.0 - uDisperse * 0.38);
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
 
-    float size = aSize * (0.85 + energy * 1.35) * uPixelRatio;
-    gl_PointSize = energy > 0.01 ? clamp(size * (10.5 / max(-mvPosition.z, 1.0)), 1.4, 15.0) : 0.0;
+    // Fine granular sand distribution: mostly sharp tiny grains + occasional bright motes
+    float grainScale = mix(0.68, 1.45, aRandom * aRandom);
+    float size = aSize * grainScale * (0.85 + energy * 1.25) * uPixelRatio;
+    gl_PointSize = energy > 0.008 ? clamp(size * (9.2 / max(-mvPosition.z, 1.0)), 1.15, 11.5) : 0.0;
   }
 `;
 
@@ -173,20 +187,23 @@ export const hologramParticlesFragmentShader = /* glsl */ `
   varying vec3 vColor;
   varying float vAlpha;
   varying float vExcite;
+  varying float vRandom;
 
   void main() {
     if (vAlpha < 0.006) discard;
 
     vec2 cxy = 2.0 * gl_PointCoord - 1.0;
+    // Slight angular grain facet asymmetry so grains feel tactile & sandy, not soft bokeh circles
+    cxy *= mix(vec2(1.0, 1.0), vec2(1.22, 0.84), step(0.5, fract(vRandom * 17.3)));
     float r2 = dot(cxy, cxy);
     if (r2 > 1.0) discard;
 
-    float core = exp(-r2 * 4.8);
-    float halo = (1.0 - r2) * 0.38;
-    float intensity = core + halo;
+    float core = exp(-r2 * 9.8);
+    float speck = smoothstep(0.72, 0.08, r2) * 0.42;
+    float intensity = core * 1.15 + speck;
 
-    vec3 col = vColor * (1.05 + core * 0.7 + vExcite * 0.4);
-    gl_FragColor = vec4(col, intensity * vAlpha);
+    vec3 col = vColor * (1.05 + core * 0.85 + vExcite * 0.45);
+    gl_FragColor = vec4(col, clamp(intensity * vAlpha, 0.0, 1.0));
   }
 `;
 
@@ -369,21 +386,22 @@ export const swipeParticlesVertexShader = /* glsl */ `
     float whip = t * t;
 
     vec3 pos = position;
-    // Scatter slightly outward first, then get flung sideways & back toward the wall
-    pos.x += aVelocity.x * burst * 0.7 + uDirection * (3.6 + aSeed * 2.8) * whip;
-    pos.y += aVelocity.y * burst * 0.75 + sin(aSeed * 12.0 + t * 5.0) * 0.25 * burst;
-    pos.z += aVelocity.z * burst * 0.5 - (2.4 + aSeed * 1.4) * whip;
+    // Scatter outward first like blown sand, then whip sideways & back toward the wall
+    pos.x += aVelocity.x * burst * 1.05 + uDirection * (4.1 + aSeed * 3.4) * whip;
+    pos.y += aVelocity.y * burst * 1.02 + sin(aSeed * 21.0 + t * 7.5) * 0.34 * burst + t * 0.22;
+    pos.z += aVelocity.z * burst * 0.65 - (2.6 + aSeed * 1.6) * whip;
 
     // Fade in instantly as frame dissolves, then dissipate cleanly at the wall
-    float fadeIn = smoothstep(0.0, 0.12, t);
-    float fadeOut = 1.0 - smoothstep(0.55, 1.0, t);
+    float fadeIn = smoothstep(0.0, 0.1, t);
+    float fadeOut = 1.0 - smoothstep(0.58, 1.0, t);
     vAlpha = fadeIn * fadeOut;
     vSeed = aSeed;
 
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPos;
-    float pSize = aSize * (1.0 + burst * 0.85) * uPixelRatio;
-    gl_PointSize = vAlpha > 0.01 ? clamp(pSize * (13.0 / max(-mvPos.z, 1.0)), 1.5, 14.0) : 0.0;
+    float grain = mix(0.65, 1.45, aSeed * aSeed);
+    float pSize = aSize * grain * (0.95 + burst * 0.75) * uPixelRatio;
+    gl_PointSize = vAlpha > 0.01 ? clamp(pSize * (10.5 / max(-mvPos.z, 1.0)), 1.2, 10.5) : 0.0;
   }
 `;
 
@@ -397,12 +415,13 @@ export const swipeParticlesFragmentShader = /* glsl */ `
     float r2 = dot(p, p);
     if (r2 > 1.0) discard;
 
-    float core = exp(-r2 * 4.5);
-    vec3 cyan = vec3(0.22, 0.90, 1.0);
-    vec3 amber = vec3(1.0, 0.74, 0.30);
-    vec3 col = mix(cyan, amber, smoothstep(0.55, 0.88, vSeed)) * (1.1 + core * 0.8);
+    float core = exp(-r2 * 9.5);
+    float speck = smoothstep(0.75, 0.12, r2) * 0.38;
+    vec3 cyan = vec3(0.24, 0.90, 1.0);
+    vec3 amber = vec3(1.0, 0.78, 0.34);
+    vec3 col = mix(cyan, amber, smoothstep(0.45, 0.85, vSeed)) * (1.12 + core * 0.9);
 
-    gl_FragColor = vec4(col, (core + (1.0 - r2) * 0.35) * vAlpha);
+    gl_FragColor = vec4(col, (core + speck) * vAlpha);
   }
 `;
 
@@ -427,37 +446,45 @@ export const uplinkParticlesVertexShader = /* glsl */ `
   varying vec3 vColor;
   varying float vAlpha;
   varying float vExcite;
+  varying float vRandom;
 
   void main() {
     vec3 pos = position + aOffset;
+    vRandom = aRandom;
 
-    // Subtle living holographic micro-shimmer in 3D space
-    pos.z += sin(uTime * 1.9 + aRandom * 6.2831) * 0.018;
+    // Subtle living granular micro-drift in 3D space (slightly amplified when excited!)
+    float jitterAmp = 0.022 + aExcite * 0.065;
+    pos.z += sin(uTime * 2.2 + aRandom * 6.2831) * jitterAmp;
+    pos.x += sin(uTime * 3.1 + aRandom * 23.7) * aExcite * 0.048;
+    pos.y += cos(uTime * 2.6 + aRandom * 19.3) * aExcite * 0.042;
 
-    // Dramatic stardust coalesce animation when entering MOD-05
+    // Dramatic sweeping sand blow-away / coalesce animation when entering/leaving!
     if (uDisperse > 0.001) {
       vec3 explodeDir = normalize(vec3(
-        sin(aRandom * 51.7),
-        cos(aRandom * 37.3),
-        sin(aRandom * 83.1) * 0.8 + 0.3
+        sin(aRandom * 51.7) + 0.32,
+        cos(aRandom * 37.3) * 0.8 + 0.2,
+        sin(aRandom * 83.1) * 0.9 + 0.35
       ));
-      pos += explodeDir * uDisperse * (1.6 + aRandom * 2.8);
+      pos += explodeDir * uDisperse * (1.95 + aRandom * 3.4);
     }
 
-    vExcite = clamp(aExcite + uHoverBoost * 0.35, 0.0, 1.0);
+    vExcite = clamp(aExcite + uHoverBoost * 0.42, 0.0, 1.0);
 
-    // Bright electric highlight on cursor-disturbed particles
-    vec3 brightWhite = vec3(0.88, 0.98, 1.0);
-    vColor = mix(aColor * (1.15 + uHoverBoost * 0.32), brightWhite, aExcite * 0.55);
+    // Warm sparkling sand highlight on excited grains
+    vec3 sparkCol = mix(vec3(0.88, 0.98, 1.0), vec3(1.0, 0.88, 0.62), step(0.62, aRandom));
+    vColor = mix(aColor * (1.12 + uHoverBoost * 0.35), sparkCol, aExcite * 0.65);
 
-    // ALWAYS clearly visible as a luminous 3D hologram sculpture!
-    vAlpha = (0.78 + aExcite * 0.22) * uOpacity * (1.0 - uDisperse * 0.5);
+    // Crisp granular twinkle while shimmering/blowing
+    float twinkle = 0.78 + 0.22 * sin(uTime * 11.5 + aRandom * 61.3);
+    vAlpha = (0.76 + aExcite * 0.24) * uOpacity * twinkle * (1.0 - uDisperse * 0.36);
 
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPos;
 
-    float size = aSize * (1.05 + aExcite * 0.85 + uHoverBoost * 0.2) * uPixelRatio;
-    gl_PointSize = vAlpha > 0.01 ? clamp(size * (12.5 / max(-mvPos.z, 1.0)), 1.8, 16.0) : 0.0;
+    // Finer, sharper sand grain point sizes
+    float grain = mix(0.62, 1.42, aRandom * aRandom);
+    float size = aSize * grain * (0.95 + aExcite * 0.75 + uHoverBoost * 0.18) * uPixelRatio;
+    gl_PointSize = vAlpha > 0.01 ? clamp(size * (10.4 / max(-mvPos.z, 1.0)), 1.25, 11.5) : 0.0;
   }
 `;
 
@@ -465,17 +492,19 @@ export const uplinkParticlesFragmentShader = /* glsl */ `
   varying vec3 vColor;
   varying float vAlpha;
   varying float vExcite;
+  varying float vRandom;
 
   void main() {
     if (vAlpha < 0.01) discard;
     vec2 p = 2.0 * gl_PointCoord - 1.0;
+    p *= mix(vec2(1.0, 1.0), vec2(1.24, 0.82), step(0.5, fract(vRandom * 19.7)));
     float r2 = dot(p, p);
     if (r2 > 1.0) discard;
 
-    float core = exp(-r2 * 4.2);
-    float halo = (1.0 - r2) * 0.42;
-    vec3 col = vColor * (1.12 + core * 0.72 + vExcite * 0.4);
-    gl_FragColor = vec4(col, (core + halo) * vAlpha);
+    float core = exp(-r2 * 9.2);
+    float speck = smoothstep(0.7, 0.08, r2) * 0.42;
+    vec3 col = vColor * (1.12 + core * 0.88 + vExcite * 0.45);
+    gl_FragColor = vec4(col, clamp((core + speck) * vAlpha, 0.0, 1.0));
   }
 `;
 

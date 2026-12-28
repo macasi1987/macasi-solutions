@@ -192,6 +192,40 @@ body.is-boot-selecting .legal-footer {
   color: var(--amber-soft);
 }
 
+/* Invisible native touch/click hitboxes locked dynamically to projected 3D flags & Uplink logos */
+.boot-flag-hitbox,
+.uplink-holo-hitbox {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 110px;
+  height: 110px;
+  transform: translate3d(-9999px, -9999px, 0) translate(-50%, -50%);
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  pointer-events: none;
+  outline: none;
+}
+
+.preloader.is-flag-ready .boot-flag-hitbox {
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.preloader.is-done .boot-flag-hitbox {
+  pointer-events: none;
+}
+
+.uplink-stage.is-open .uplink-holo-hitbox {
+  pointer-events: auto;
+  z-index: 25;
+}
+
 .boot-flag-labels {
   width: min(860px, 94%);
   display: grid;
@@ -299,9 +333,13 @@ body.is-boot-selecting .legal-footer {
   height: 100vh;
   z-index: 1;
   cursor: crosshair;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-#webgl-stage.is-pointer {
+#webgl-stage.is-pointer,
+body.is-boot-selecting #webgl-stage,
+body.is-uplink-open #webgl-stage {
   cursor: pointer;
 }
 

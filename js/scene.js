@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { DISCIPLINES } from './data.js?v=2.6';
+import { DISCIPLINES } from './data.js?v=2.7';
 import {
   hologramVertexShader,
   hologramFragmentShader,
@@ -20,7 +20,7 @@ import {
   uplinkCoreFragmentShader,
   flagHoloVertexShader,
   flagHoloFragmentShader
-} from './shaders.js?v=2.6';
+} from './shaders.js?v=2.7';
 
 /**
  * Draws crisp high-DPI canvas textures for the 3 freestanding 3D Hologram Flags:
@@ -205,9 +205,9 @@ function build3DHologramFlag(lang, index) {
   flagMesh.renderOrder = 22;
   sculptureGroup.add(flagMesh);
 
-  // Sample ~1,500 glowing holographic particles from the flag colors for cursor force-field!
-  const sampleW = 48;
-  const sampleH = 32;
+  // Sample ~3,100 fine organic sand grains from the flag colors for cursor force-field!
+  const sampleW = 68;
+  const sampleH = 46;
   const sCvs = document.createElement('canvas');
   sCvs.width = sampleW;
   sCvs.height = sampleH;
@@ -226,12 +226,13 @@ function build3DHologramFlag(lang, index) {
       const r = Math.min(1, data[idx] / 255 * 1.15 + 0.08);
       const g = Math.min(1, data[idx + 1] / 255 * 1.15 + 0.08);
       const b = Math.min(1, data[idx + 2] / 255 * 1.15 + 0.08);
-      const px = ((x / (sampleW - 1)) - 0.5) * flagW;
-      const py = (0.5 - (y / (sampleH - 1))) * flagH;
-      const pz = (Math.random() - 0.5) * 0.14;
+      // Organic sub-pixel jitter breaks rigid grid -> genuine sand-grain feel!
+      const px = ((x / (sampleW - 1)) - 0.5) * flagW + (Math.random() - 0.5) * 0.022;
+      const py = (0.5 - (y / (sampleH - 1))) * flagH + (Math.random() - 0.5) * 0.022;
+      const pz = (Math.random() - 0.5) * 0.16;
       positions.push(px, py, pz);
       colors.push(r, g, b);
-      sizes.push(1.0 + Math.random() * 1.15);
+      sizes.push(0.85 + Math.pow(Math.random(), 1.7) * 1.75);
       randoms.push(Math.random());
     }
   }
@@ -313,9 +314,9 @@ function build3DHologramFlag(lang, index) {
   ringB.rotation.set(-0.42, -0.25, 0.4);
   root.add(ringA, ringB);
 
-  // Generous invisible click/hover hit target
+  // Generous invisible click/hover hit target (paired with projected native touch button!)
   const hitMesh = new THREE.Mesh(
-    new THREE.CircleGeometry(1.18, 24),
+    new THREE.CircleGeometry(1.32, 24),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
   );
   hitMesh.userData.bootLang = lang;
@@ -609,9 +610,9 @@ function buildUplink3DHologram(type) {
 
   root.add(sculptureGroup);
 
-  // 3. Dense ALWAYS-VISIBLE 3D holographic particle cloud (~4,200 particles) with cursor force-field!
-  const offW = 152;
-  const offH = 152;
+  // 3. Dense fine sandy 3D holographic particle cloud (~6,400+ grains) with cursor force-field!
+  const offW = 176;
+  const offH = 176;
   const cvs = document.createElement('canvas');
   cvs.width = offW;
   cvs.height = offH;
@@ -638,18 +639,21 @@ function buildUplink3DHologram(type) {
   const randoms = [];
   const primaryCol = new THREE.Color(primaryHex);
   const edgeCol = new THREE.Color(edgeHex);
+  const sandGoldCol = new THREE.Color('#fde68a');
 
   for (let y = 0; y < offH; y += 2) {
     for (let x = 0; x < offW; x += 2) {
       const a = imgData[(y * offW + x) * 4];
       if (a < 100) continue;
-      const px = ((x / (offW - 1)) - 0.5) * 2.55;
-      const py = (0.5 - (y / (offH - 1))) * 2.55;
-      const pz = (Math.random() - 0.5) * 0.36;
+      // Organic sub-pixel jitter breaks rigid grid into true luminous sand
+      const px = ((x / (offW - 1)) - 0.5) * 2.55 + (Math.random() - 0.5) * 0.032;
+      const py = (0.5 - (y / (offH - 1))) * 2.55 + (Math.random() - 0.5) * 0.032;
+      const pz = (Math.random() - 0.5) * 0.42;
       positions.push(px, py, pz);
-      const c = Math.random() > 0.42 ? edgeCol : primaryCol;
+      const rnd = Math.random();
+      const c = rnd > 0.86 ? sandGoldCol : rnd > 0.42 ? edgeCol : primaryCol;
       colors.push(c.r, c.g, c.b);
-      sizes.push(1.3 + Math.random() * 1.7);
+      sizes.push(0.95 + Math.pow(Math.random(), 1.65) * 2.1);
       randoms.push(Math.random());
     }
   }
@@ -729,9 +733,9 @@ function buildUplink3DHologram(type) {
   ringB.rotation.set(-0.42, -0.3, 0.5);
   root.add(ringA, ringB);
 
-  // Invisible generous raycast target disc so hovering/clicking the 3D logo feels effortless
+  // Invisible generous raycast target disc (paired with projected native <a> link for iOS Safari!)
   const hitMesh = new THREE.Mesh(
-    new THREE.CircleGeometry(1.72, 24),
+    new THREE.CircleGeometry(1.88, 24),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
   );
   hitMesh.userData.uplinkId = type;
@@ -1424,8 +1428,8 @@ function createHeroTypographyTexture() {
  * hovering activates an outward holographic force field with fluid return.
  */
 function buildHologramParticleCloud(image, planeWidth, planeHeight) {
-  const sampleW = 185;
-  const sampleH = 238;
+  const sampleW = 210;
+  const sampleH = 270;
 
   const offscreen = document.createElement('canvas');
   offscreen.width = sampleW;
@@ -1453,17 +1457,19 @@ function buildHologramParticleCloud(image, planeWidth, planeHeight) {
       const v = 1.0 - y / (sampleH - 1);
       if (v < 0.035) continue;
 
-      const px = (u - 0.5) * planeWidth;
-      const py = (v - 0.5) * planeHeight;
-      const pz = 0.02 + lum * 0.03;
+      // Subtle sub-pixel jitter dissolves grid artifacts into realistic granular sand!
+      const px = (u - 0.5) * planeWidth + (Math.random() - 0.5) * 0.022;
+      const py = (v - 0.5) * planeHeight + (Math.random() - 0.5) * 0.022;
+      const pz = 0.02 + lum * 0.04 + (Math.random() - 0.5) * 0.025;
 
       positions.push(px, py, pz);
       colors.push(
-        Math.min(1.0, r * 1.15 + 0.04),
+        Math.min(1.0, r * 1.15 + 0.05),
         Math.min(1.0, g * 1.15 + 0.06),
         Math.min(1.0, b * 1.18 + 0.08)
       );
-      sizes.push(1.05 + lum * 1.65);
+      // Granular sand distribution: many fine grains + scattered bright motes
+      sizes.push(0.72 + Math.pow(Math.random(), 1.75) * 2.15 + lum * 0.4);
       randoms.push(Math.random());
     }
   }
@@ -1499,6 +1505,7 @@ function buildHologramParticleCloud(image, planeWidth, planeHeight) {
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     uniforms: {
+      uTime: { value: 0 },
       uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
       uDisperse: { value: 1.0 },
       uOpacity: { value: 0.96 }
@@ -1630,6 +1637,10 @@ export class WorkshopScene {
     this.cursorSpeed = 0;
     this.localCursorTemp = new THREE.Vector3();
     this._hitPointTemp = new THREE.Vector3();
+    this._projA = new THREE.Vector3();
+    this._projB = new THREE.Vector3();
+    this._projC = new THREE.Vector3();
+    this._clickNDC = new THREE.Vector2();
     this.isPaused = false;
     this._rafId = 0;
 
@@ -1845,8 +1856,8 @@ export class WorkshopScene {
       });
     });
 
-    // Swipe-throw dissolve particle system shared across section transitions
-    this.swipeBurst = buildSwipeParticleBurst(2400);
+    // Swipe-throw dissolve sand particle system shared across section transitions
+    this.swipeBurst = buildSwipeParticleBurst(4200);
     this.stageGroup.add(this.swipeBurst.points);
     this.transitionTl = null;
     this.isCameraTransitioning = false;
@@ -1973,7 +1984,7 @@ export class WorkshopScene {
     beamMesh.renderOrder = 25;
     this.stageGroup.add(beamMesh);
 
-    this.ambientDust = buildAmbientDust(440);
+    this.ambientDust = buildAmbientDust(640);
     this.ambientDust.mesh.renderOrder = 26;
     this.stageGroup.add(this.ambientDust.mesh);
 
@@ -2050,13 +2061,13 @@ export class WorkshopScene {
     const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
     this.isCameraTransitioning = true;
 
-    // 1. Dissolve all 3 boot flags cleanly into glowing stardust FIRST (door still hidden!)
+    // 1. Dissolve all 3 boot flags cleanly into sweeping holographic sand FIRST (door still hidden!)
     if (this.isBootFlagsActive && this.bootFlagsGroup) {
       this.isBootFlagsActive = false;
       this.hoveredBootLang = null;
       this.bootFlags.forEach((f) => {
-        tl.to(f.particleMat.uniforms.uDisperse, { value: 1.18, duration: 0.4, ease: 'power2.in' }, 0);
-        tl.to(f.particleMat.uniforms.uOpacity, { value: 0.0, duration: 0.36 }, 0);
+        tl.to(f.particleMat.uniforms.uDisperse, { value: 1.75, duration: 0.52, ease: 'power2.in' }, 0);
+        tl.to(f.particleMat.uniforms.uOpacity, { value: 0.0, duration: 0.46 }, 0.06);
         tl.to(f.flagMat.uniforms.uOpacity, { value: 0.0, duration: 0.28 }, 0);
         tl.to([f.ringA.material, f.ringB.material], { opacity: 0.0, duration: 0.26 }, 0);
       });
@@ -2065,11 +2076,11 @@ export class WorkshopScene {
           this.bootFlagsGroup.visible = false;
         },
         null,
-        0.42
+        0.54
       );
     }
 
-    // 2. Materialize the closed Lab Portal Door ONLY AFTER the flags have dissolved!
+    // 2. Materialize the closed Lab Portal Door ONLY AFTER the flags have blown away into sand!
     if (this.labDoors) {
       const doors = this.labDoors;
       tl.call(
@@ -2080,15 +2091,15 @@ export class WorkshopScene {
           doors.right.position.x = 4.6;
         },
         null,
-        0.34
+        0.44
       );
       // Fade in the brushed titanium door leaves + etched lines + cyan unlock seam
-      tl.to(doors.leafMats, { opacity: 1.0, duration: 0.26, ease: 'power2.out' }, 0.35);
-      tl.to(doors.lineMats, { opacity: 0.26, duration: 0.26, ease: 'power2.out' }, 0.36);
-      tl.to(doors.edgeMats, { opacity: 0.42, duration: 0.22, ease: 'power2.out' }, 0.38);
-      tl.to(doors.seamMat, { opacity: 0.82, duration: 0.2, ease: 'power2.out' }, 0.38);
+      tl.to(doors.leafMats, { opacity: 1.0, duration: 0.26, ease: 'power2.out' }, 0.45);
+      tl.to(doors.lineMats, { opacity: 0.26, duration: 0.26, ease: 'power2.out' }, 0.46);
+      tl.to(doors.edgeMats, { opacity: 0.42, duration: 0.22, ease: 'power2.out' }, 0.48);
+      tl.to(doors.seamMat, { opacity: 0.82, duration: 0.2, ease: 'power2.out' }, 0.48);
 
-      // Once the closed door fully seals the screen (0.62s), unhide the Console Lab behind it!
+      // Once the closed door fully seals the screen (0.72s), unhide the Console Lab behind it!
       tl.call(
         () => {
           if (this.bgMesh) this.bgMesh.visible = true;
@@ -2099,21 +2110,21 @@ export class WorkshopScene {
           });
         },
         null,
-        0.62
+        0.72
       );
 
-      // Unlock laser seam (0.62s -> 0.80s) & slide both massive door leaves apart!
-      tl.to(doors.seamBar.scale, { y: 0.0, duration: 0.2, ease: 'power2.in' }, 0.62);
-      tl.to(doors.seamMat, { opacity: 0.0, duration: 0.2 }, 0.62);
-      tl.to(doors.left.position, { x: -14.8, duration: 1.15, ease: 'power3.inOut' }, 0.72);
-      tl.to(doors.right.position, { x: 14.8, duration: 1.15, ease: 'power3.inOut' }, 0.72);
-      tl.to(doors.edgeMats, { opacity: 0.0, duration: 0.35 }, 1.45);
+      // Unlock laser seam (0.72s -> 0.90s) & slide both massive door leaves apart!
+      tl.to(doors.seamBar.scale, { y: 0.0, duration: 0.2, ease: 'power2.in' }, 0.72);
+      tl.to(doors.seamMat, { opacity: 0.0, duration: 0.2 }, 0.72);
+      tl.to(doors.left.position, { x: -14.8, duration: 1.15, ease: 'power3.inOut' }, 0.82);
+      tl.to(doors.right.position, { x: 14.8, duration: 1.15, ease: 'power3.inOut' }, 0.82);
+      tl.to(doors.edgeMats, { opacity: 0.0, duration: 0.35 }, 1.55);
       tl.call(
         () => {
           doors.group.visible = false;
         },
         null,
-        1.92
+        2.02
       );
     } else {
       if (this.bgMesh) this.bgMesh.visible = true;
@@ -2129,7 +2140,7 @@ export class WorkshopScene {
         this.camera.updateProjectionMatrix();
       },
       null,
-      0.62
+      0.72
     );
 
     tl.to(
@@ -2144,7 +2155,7 @@ export class WorkshopScene {
           this.isCameraTransitioning = false;
         }
       },
-      0.72
+      0.82
     );
 
     tl.to(
@@ -2155,16 +2166,16 @@ export class WorkshopScene {
         ease: 'power3.inOut',
         onUpdate: () => this.camera.updateProjectionMatrix()
       },
-      0.72
+      0.82
     );
 
     tl.to(
       this.cameraTarget,
       { x: 0, y: 0, z: 0, duration: 1.4, ease: 'power2.out' },
-      0.72
+      0.82
     );
 
-    tl.to(this.beamMat.uniforms.uIntensity, { value: 0.52, duration: 1.4 }, 0.85);
+    tl.to(this.beamMat.uniforms.uIntensity, { value: 0.52, duration: 1.4 }, 0.95);
 
     // 4. Holographic glass panels rise smoothly out of the 4 outer console lamps!
     this.frames.forEach((f, idx) => {
@@ -2172,20 +2183,20 @@ export class WorkshopScene {
       tl.to(
         f.group.scale,
         { x: targetS, y: targetS, z: targetS, duration: 1.1, ease: 'expo.out' },
-        1.02 + idx * 0.08
+        1.1 + idx * 0.08
       );
     });
 
     // 5. Coalesce Mário's hologram right out of the center console emitter lamp!
     tl.to(
       this.hologramParticleMat.uniforms.uDisperse,
-      { value: 0.0, duration: 1.85, ease: 'expo.out' },
-      1.02
+      { value: 0.0, duration: 2.0, ease: 'expo.out' },
+      1.1
     );
     tl.to(
       this.hologramMat.uniforms.uReveal,
       { value: 1.25, duration: 1.55, ease: 'power2.inOut' },
-      1.15
+      1.22
     );
   }
 
@@ -2865,24 +2876,130 @@ export class WorkshopScene {
     }
   }
 
+  setHoveredBootFlag(lang) {
+    this.hoveredBootLang = lang || null;
+  }
+
+  setHoveredUplink(id) {
+    this.hoveredUplink = id || null;
+  }
+
   clearPointer() {
     this.pointerActive = false;
     this.cursorWorld.set(99, 99, 0.85);
     this.cursorSpeed = 0;
   }
 
-  handleClick() {
-    if (this.isBootFlagsActive && this.hoveredBootLang) {
-      return { type: 'boot-flag', lang: this.hoveredBootLang };
+  /**
+   * Fresh coordinate raycasting on tap/click (fixes iOS Safari where pointermove
+   * does not precede a direct touch tap!).
+   */
+  handleClick(clientX, clientY) {
+    const hasCoords = typeof clientX === 'number' && typeof clientY === 'number';
+    if (hasCoords) {
+      this._clickNDC.set(
+        (clientX / this.width) * 2 - 1,
+        -(clientY / this.height) * 2 + 1
+      );
+      this.camera.updateMatrixWorld();
+      this.raycaster.setFromCamera(this._clickNDC, this.camera);
     }
-    if (this.isUplinkActive && this.hoveredUplink) {
-      return { type: 'uplink', id: this.hoveredUplink };
+
+    if (this.isBootFlagsActive && this.bootFlagHitMeshes) {
+      if (hasCoords) {
+        this.bootFlagsGroup.updateMatrixWorld(true);
+        const hits = this.raycaster.intersectObjects(this.bootFlagHitMeshes, false);
+        if (hits.length > 0) {
+          return { type: 'boot-flag', lang: hits[0].object.userData.bootLang };
+        }
+      }
+      if (this.hoveredBootLang) {
+        return { type: 'boot-flag', lang: this.hoveredBootLang };
+      }
+      return null;
     }
+
+    if (this.isUplinkActive && this.uplinkHitMeshes) {
+      if (hasCoords) {
+        this.uplinkGroup.updateMatrixWorld(true);
+        const hits = this.raycaster.intersectObjects(this.uplinkHitMeshes, false);
+        if (hits.length > 0) {
+          return { type: 'uplink', id: hits[0].object.userData.uplinkId };
+        }
+      }
+      if (this.hoveredUplink) {
+        return { type: 'uplink', id: this.hoveredUplink };
+      }
+      return null;
+    }
+
     if (this.isWorkshopEntered) return null;
+
+    if (hasCoords && this.frameHitMeshes.length) {
+      this.stageGroup.updateMatrixWorld(true);
+      const hits = this.raycaster.intersectObjects(this.frameHitMeshes, false);
+      if (hits.length > 0) {
+        return { type: 'discipline', id: hits[0].object.userData.disciplineId };
+      }
+    }
     if (this.hoveredFrame) {
       return { type: 'discipline', id: this.hoveredFrame };
     }
     return null;
+  }
+
+  _projectHitbox(rootObj, halfW, halfH) {
+    this._projA.set(0, 0, 0).applyMatrix4(rootObj.matrixWorld).project(this.camera);
+    this._projB.set(halfW, 0, 0).applyMatrix4(rootObj.matrixWorld).project(this.camera);
+    this._projC.set(0, halfH, 0).applyMatrix4(rootObj.matrixWorld).project(this.camera);
+
+    const cx = (this._projA.x * 0.5 + 0.5) * this.width;
+    const cy = (-this._projA.y * 0.5 + 0.5) * this.height;
+    const rx = Math.abs(((this._projB.x * 0.5 + 0.5) * this.width) - cx);
+    const ry = Math.abs(((-this._projC.y * 0.5 + 0.5) * this.height) - cy);
+
+    return {
+      x: cx,
+      y: cy,
+      w: Math.max(64, rx * 2.1),
+      h: Math.max(64, ry * 2.1)
+    };
+  }
+
+  _emitProjectedHitboxes() {
+    if (!this.callbacks.onProjectedHitboxes) return;
+    if (this.isBootFlagsActive && this.bootFlagsGroup && this.bootFlagsGroup.visible) {
+      this.camera.updateMatrixWorld();
+      const boxes = this.bootFlags.map((f) => ({
+        lang: f.lang,
+        ...this._projectHitbox(f.root, 0.96, 0.88)
+      }));
+      // Clamp widths strictly below sibling spacing so adjacent flags never overlap on narrow phones
+      if (boxes.length === 3) {
+        const gapL = Math.abs(boxes[1].x - boxes[0].x);
+        const gapR = Math.abs(boxes[2].x - boxes[1].x);
+        const maxW = Math.max(58, Math.min(gapL, gapR) * 0.92);
+        boxes.forEach((b) => {
+          b.w = Math.min(b.w, maxW);
+        });
+      }
+      this.callbacks.onProjectedHitboxes({ bootFlags: boxes, uplink: null });
+    } else if (this.isUplinkActive && this.uplinkGroup && this.uplinkGroup.visible) {
+      this.camera.updateMatrixWorld();
+      const boxes = this.uplinkHolograms.map((h) => ({
+        id: h.id,
+        ...this._projectHitbox(h.root, 1.32, 1.32)
+      }));
+      if (boxes.length === 2) {
+        const gap = Math.abs(boxes[1].x - boxes[0].x);
+        // Leave clear center gap so Mário's portrait stays unobstructed for sandy hover!
+        const maxW = Math.max(76, gap * 0.44);
+        boxes.forEach((b) => {
+          b.w = Math.min(b.w, maxW);
+        });
+      }
+      this.callbacks.onProjectedHitboxes({ bootFlags: null, uplink: boxes });
+    }
   }
 
   _applyBootFlagsResponsiveLayout() {
@@ -3127,12 +3244,12 @@ export class WorkshopScene {
       exciteAttr
     } = p;
 
-    const fieldRadius = 0.68;
+    const fieldRadius = 0.88;
     const fieldRadiusSq = fieldRadius * fieldRadius;
-    const springK = 20.0;
-    const damping = Math.exp(-6.5 * dt);
-    const exciteDecay = Math.exp(-4.4 * dt);
-    const motionBoost = 1.0 + Math.min(this.cursorSpeed * 0.6, 1.4);
+    const springK = 14.2;
+    const damping = Math.exp(-5.1 * dt);
+    const exciteDecay = Math.exp(-3.0 * dt);
+    const motionBoost = 1.0 + Math.min(this.cursorSpeed * 0.78, 1.8);
 
     let anyActive = false;
 
@@ -3167,16 +3284,18 @@ export class WorkshopScene {
           const swirl = swirlSigns[i];
           const randFactor = 0.65 + randoms[i] * 0.75;
 
-          // Outward holographic force-field push + subtle vortex swirl + z-depth pop
-          const radialForce = (11.5 * falloffSq * motionBoost) * randFactor;
-          const swirlForce = (4.2 * falloff * motionBoost) * swirl * randFactor;
-          const zForce = (8.5 * falloffSq * motionBoost) * randFactor;
+          // Strong sandy holographic force-field scatter + turbulent swirl + gentle thermal lift
+          const radialForce = (18.8 * falloffSq * motionBoost) * randFactor;
+          const swirlForce = (7.9 * falloff * motionBoost) * swirl * randFactor;
+          const zForce = (13.2 * falloffSq * motionBoost) * randFactor;
+          const sandWindX = (2.6 * falloff * motionBoost) * (randoms[i] - 0.35);
+          const sandDriftY = (2.1 * falloff * motionBoost) * (0.25 + randoms[i] * 0.75);
 
-          vx += (nx * radialForce - ny * swirlForce) * dt;
-          vy += (ny * radialForce + nx * swirlForce) * dt;
+          vx += (nx * radialForce - ny * swirlForce + sandWindX) * dt;
+          vy += (ny * radialForce + nx * swirlForce + sandDriftY) * dt;
           vz += zForce * dt;
 
-          ex = Math.max(ex, Math.min(1.0, falloff * 1.65));
+          ex = Math.max(ex, Math.min(1.0, falloff * 1.9));
         }
       }
 
@@ -3271,9 +3390,10 @@ export class WorkshopScene {
         this.ambientDust.material.uniforms.uCursorWorld.value.copy(this.cursorWorld);
       }
 
-      // Hologram mesh & hover force-field particle physics
+      // Hologram mesh & hover force-field sand particle physics
       if (this.hologramMat && this.hologramParticleMat) {
         this.hologramMat.uniforms.uTime.value = t;
+        this.hologramParticleMat.uniforms.uTime.value = t;
 
         // Keep Hero Y synced when in Startseite mode; preserve GSAP Y in Carousel & About Me modes
         if (!this.activeDisciplineId && !this.isUplinkActive && !this.isCameraTransitioning) {
@@ -3384,12 +3504,12 @@ export class WorkshopScene {
           }
           if (!hoveringFlag && !p.needsZeroPass) return;
 
-          const radius = 0.58;
+          const radius = 0.76;
           const r2 = radius * radius;
-          const k = 19.0;
-          const damp = Math.exp(-6.2 * dt);
-          const exDecay = Math.exp(-4.2 * dt);
-          const boost = 1.0 + Math.min(this.cursorSpeed * 0.6, 1.4);
+          const k = 13.5;
+          const damp = Math.exp(-5.0 * dt);
+          const exDecay = Math.exp(-2.9 * dt);
+          const boost = 1.0 + Math.min(this.cursorSpeed * 0.75, 1.8);
           let dirty = false;
 
           for (let i = 0; i < p.count; i++) {
@@ -3414,12 +3534,13 @@ export class WorkshopScene {
                 const fl2 = fl * fl;
                 const nx = dx / d;
                 const ny = dy / d;
-                const rf = (10.5 * fl2 * boost) * (0.6 + p.randoms[i] * 0.8);
-                const sf = (4.0 * fl * boost) * p.swirlSigns[i];
-                vx += (nx * rf - ny * sf) * dt;
-                vy += (ny * rf + nx * sf) * dt;
-                vz += (7.5 * fl2 * boost) * dt;
-                ex = Math.max(ex, Math.min(1.0, fl * 1.5));
+                const rf = (16.8 * fl2 * boost) * (0.6 + p.randoms[i] * 0.9);
+                const sf = (7.4 * fl * boost) * p.swirlSigns[i];
+                const windX = (2.8 * fl * boost) * (p.randoms[i] - 0.3);
+                vx += (nx * rf - ny * sf + windX) * dt;
+                vy += (ny * rf + nx * sf + 1.8 * fl * p.randoms[i]) * dt;
+                vz += (11.5 * fl2 * boost) * dt;
+                ex = Math.max(ex, Math.min(1.0, fl * 1.8));
               }
             }
 
@@ -3516,12 +3637,12 @@ export class WorkshopScene {
           }
           if (!hoveringLogo && !p.needsZeroPass) return;
 
-          const radius = 0.78;
+          const radius = 0.98;
           const r2 = radius * radius;
-          const k = 18.0;
-          const damp = Math.exp(-6.0 * dt);
-          const exDecay = Math.exp(-4.0 * dt);
-          const boost = 1.0 + Math.min(this.cursorSpeed * 0.65, 1.5);
+          const k = 12.8;
+          const damp = Math.exp(-4.9 * dt);
+          const exDecay = Math.exp(-2.8 * dt);
+          const boost = 1.0 + Math.min(this.cursorSpeed * 0.78, 1.85);
           let dirty = false;
 
           for (let i = 0; i < p.count; i++) {
@@ -3546,12 +3667,13 @@ export class WorkshopScene {
                 const f2 = f * f;
                 const nx = dx / d;
                 const ny = dy / d;
-                const rf = (12.5 * f2 * boost) * (0.6 + p.randoms[i] * 0.8);
-                const sf = (4.8 * f * boost) * p.swirlSigns[i];
-                vx += (nx * rf - ny * sf) * dt;
-                vy += (ny * rf + nx * sf) * dt;
-                vz += (9.0 * f2 * boost) * dt;
-                ex = Math.max(ex, Math.min(1.0, f * 1.6));
+                const rf = (19.6 * f2 * boost) * (0.6 + p.randoms[i] * 0.9);
+                const sf = (8.6 * f * boost) * p.swirlSigns[i];
+                const windX = (3.1 * f * boost) * (p.randoms[i] - 0.35);
+                vx += (nx * rf - ny * sf + windX) * dt;
+                vy += (ny * rf + nx * sf + 2.0 * f * p.randoms[i]) * dt;
+                vz += (13.8 * f2 * boost) * dt;
+                ex = Math.max(ex, Math.min(1.0, f * 1.9));
               }
             }
 
@@ -3611,6 +3733,7 @@ export class WorkshopScene {
       }
 
       this.camera.lookAt(this.cameraTarget);
+      this._emitProjectedHitboxes();
       this.renderer.render(this.scene, this.camera);
     };
 
