@@ -252,12 +252,12 @@ export class HologramAudioEngine {
   }
 
   /**
-   * Hologram System Boot Sequence (localized DE / EN / PT):
-   * Plays a rising harmonic hologram power-up swell + calibration lock chime
-   * + local studio-processed robotic voice in the selected language right as
-   * Mário's hologram materializes, then smoothly fades in the lounge ambient pad.
+   * Hologram System Boot Sequence (without spoken greeting):
+   * Plays a rising harmonic hologram power-up swell + door open glide +
+   * calibration lock chime, then smoothly fades in the lounge ambient pad.
+   * (Local welcome-{de,en,pt}.wav files remain safely on disk, unused.)
    */
-  async playSystemBootSequence(lang = 'de') {
+  playSystemBootSequence() {
     if (!this._ensureContext()) return;
     this.userHasInteractedWithToggle = true;
     this.masterEnabled = true;
@@ -334,22 +334,9 @@ export class HologramAudioEngine {
         osc.start(t0);
         osc.stop(t0 + 0.42);
       });
-
-      // 3. Play studio-processed stereo digital-hall robotic welcome voice!
-      const voiceBuf = await this._loadWelcomeVoice(lang);
-      if (voiceBuf && this.masterEnabled && this.sfxEnabled) {
-        const voiceSrc = ctx.createBufferSource();
-        voiceSrc.buffer = voiceBuf;
-        const voiceGain = ctx.createGain();
-        voiceGain.gain.value = 0.92;
-        voiceSrc.connect(voiceGain);
-        voiceGain.connect(this.sfxGain);
-        const playAt = Math.max(ctx.currentTime + 0.02, now + 0.92);
-        voiceSrc.start(playAt);
-      }
     }
 
-    // 4. Gently fade in relaxing ambient lounge music right as the hall echo blooms
+    // 3. Gently fade in relaxing ambient lounge music right as the portal door finishes opening
     setTimeout(() => {
       if (this.masterEnabled && this.musicEnabled) {
         this._startAmbient();
@@ -359,7 +346,7 @@ export class HologramAudioEngine {
           this.musicGain.gain.setTargetAtTime(1.0, t, 1.25);
         }
       }
-    }, 2650);
+    }, 1150);
   }
 
   enable(fromManualToggle = true) {

@@ -1,8 +1,8 @@
-import { DISCIPLINES } from './data.js?v=3.0';
-import { WorkshopScene } from './scene.js?v=3.0';
-import { PROFILE_CONFIG } from '../src/config/profileConfig.js?v=3.0';
-import { hologramAudio } from '../src/utils/hologramAudio.js?v=3.0';
-import { TRANSLATIONS, SUPPORTED_LANGS } from '../src/i18n/translations.js?v=3.0';
+import { DISCIPLINES, ABOUT_PORTAL_CARD } from './data.js?v=3.3';
+import { WorkshopScene } from './scene.js?v=3.3';
+import { PROFILE_CONFIG } from '../src/config/profileConfig.js?v=3.1';
+import { hologramAudio } from '../src/utils/hologramAudio.js?v=3.2';
+import { TRANSLATIONS, SUPPORTED_LANGS } from '../src/i18n/translations.js?v=3.1';
 
 // DOM Elements
 const canvas = document.getElementById('webgl-stage');
@@ -32,7 +32,7 @@ const hoverPillCode = document.getElementById('hover-pill-code');
 const hoverPillTitle = document.getElementById('hover-pill-title');
 const hoverPillHint = document.getElementById('hover-pill-hint');
 
-// Inspector Floating HUD Islands (Option 2)
+// Decoupled Workbench Station & Wall-Projected Monitor
 const inspector = document.getElementById('inspector-drawer');
 const inspectorClose = document.getElementById('inspector-close');
 const inspectorCloseMobile = document.getElementById('inspector-close-mobile');
@@ -46,6 +46,10 @@ const inspectorList = document.getElementById('inspector-list');
 const inspectorReferences = document.getElementById('inspector-references');
 const inspectorPrev = document.getElementById('inspector-prev');
 const inspectorNext = document.getElementById('inspector-next');
+const wbMediaImg = document.getElementById('wb-media-img');
+const wbStatusBadge = document.getElementById('wb-status-badge');
+const wbPills = document.querySelectorAll('.wb-pill[data-wb-target]');
+const wbDots = document.querySelectorAll('.wb-dot[data-wb-dot]');
 
 // 2-Click Video Modal (iframe created dynamically on click)
 const videoModal = document.getElementById('video-modal');
@@ -239,7 +243,11 @@ function applyLanguage(lang, playSound = false) {
   }
 
   if (typeof scene !== 'undefined' && scene.frames && scene.frames.length) {
-    scene.updatePanelLanguage(dict.disciplines);
+    scene.updatePanelLanguage(dict.disciplines, {
+      code: 'MOD-04 // PROFILE',
+      title: dict.aboutPortalTitle || 'About Me',
+      subtitle: dict.aboutPortalSub || 'Mário Carneiro e Silva · LinkedIn & XING'
+    });
   }
 
   if (activeLegalType && !legalModal.hidden) {
@@ -563,13 +571,20 @@ const scene = new WorkshopScene(canvas, {
   },
   onFrameHover: (baseDisc, x, y) => {
     if (baseDisc) {
-      const disc = getLocalizedDiscipline(baseDisc);
+      const dict = t();
       hologramAudio.playHover();
       canvas.classList.add('is-pointer');
       cursorReticle.classList.add('is-hovering');
-      hoverPillCode.textContent = disc.code;
-      hoverPillTitle.textContent = disc.title;
-      hoverPillHint.textContent = t().hoverInspectHint;
+      if (baseDisc.id === ABOUT_PORTAL_CARD.id) {
+        hoverPillCode.textContent = 'MOD-04 // PROFILE';
+        hoverPillTitle.textContent = dict.aboutPortalTitle || baseDisc.title;
+        hoverPillHint.textContent = dict.hoverOpenProfileHint || dict.hoverInspectHint;
+      } else {
+        const disc = getLocalizedDiscipline(baseDisc);
+        hoverPillCode.textContent = disc.code;
+        hoverPillTitle.textContent = disc.title;
+        hoverPillHint.textContent = dict.hoverInspectHint;
+      }
       hoverPill.style.left = `${x}px`;
       hoverPill.style.top = `${y}px`;
       hoverPill.classList.add('is-visible');
@@ -586,16 +601,38 @@ const scene = new WorkshopScene(canvas, {
 });
 
 // ============================================================================
-// INSPECTOR DRAWER LOGIC (MOD-01 .. MOD-04)
+// DECOUPLED WORKBENCH MONITOR LOGIC (MOD-01 .. MOD-03)
 // ============================================================================
 function populateInspectorContent(baseDisc, runScramble = true) {
   const dict = t();
   const disc = getLocalizedDiscipline(baseDisc);
   const idx = DISCIPLINES.findIndex((d) => d.id === baseDisc.id);
 
-  inspectorPrev.textContent = dict.prevBtn;
+  inspector.style.setProperty('--wb-accent', baseDisc.workbenchAccent || baseDisc.accent || '#38bdf8');
+
+  if (wbMediaImg) {
+    wbMediaImg.src = disc.image;
+    wbMediaImg.alt = disc.title;
+  }
+  if (wbStatusBadge) {
+    wbStatusBadge.textContent = disc.statusLabel || 'ONLINE';
+    const sc = disc.statusColor || '#10b981';
+    wbStatusBadge.style.color = sc;
+    wbStatusBadge.style.borderColor = sc;
+  }
+
+  wbPills.forEach((pill) => {
+    const active = pill.dataset.wbTarget === baseDisc.id;
+    pill.classList.toggle('is-active', active);
+    pill.setAttribute('aria-selected', String(active));
+  });
+  wbDots.forEach((dot) => {
+    dot.classList.toggle('is-active', Number(dot.dataset.wbDot) === idx);
+  });
+
+  inspectorPrev.textContent = dict.wbPrevBtn || dict.prevBtn;
   inspectorNext.textContent =
-    idx === DISCIPLINES.length - 1 ? dict.nextUplinkBtn : dict.nextBtn;
+    idx === DISCIPLINES.length - 1 ? dict.nextUplinkBtn : (dict.wbNextBtn || dict.nextBtn);
 
   inspectorCode.textContent = disc.code;
   inspectorTitle.textContent = disc.title;
@@ -678,27 +715,19 @@ function populateInspectorContent(baseDisc, runScramble = true) {
 }
 
 // ============================================================================
-// V2 LOFT CONSOLE CAROUSEL & INSPECTOR DRAWER LOGIC (MOD-01 .. MOD-04)
+// WORKBENCH NAVIGATION STATE SYNC (Startseite Console Bar stays hidden in Workbench Mode)
 // ============================================================================
 function syncCarouselBarUI(idx) {
-  if (!carouselBar || idx < 0) return;
-  const numStr = `0${idx + 1}`;
-  const totalStr = `0${DISCIPLINES.length}`;
-  carouselCounter.textContent = `${numStr} / ${totalStr}`;
-  carouselActiveNum.textContent = numStr;
-  carouselArcFill.style.width = `${((idx + 1) / DISCIPLINES.length) * 100}%`;
-  carouselBar.hidden = false;
-  document.body.classList.add('is-carousel-active');
+  if (carouselBar) carouselBar.hidden = true;
+  document.body.classList.remove('is-carousel-active');
+  document.body.classList.toggle('is-workbench-open', idx >= 0 && isInspectorDrawerOpen);
   document.body.classList.toggle('is-drawer-open', isInspectorDrawerOpen);
-  if (carouselSpecsBtn) {
-    carouselSpecsBtn.classList.toggle('is-active', isInspectorDrawerOpen);
-  }
 }
 
 function hideCarouselBarUI() {
   isInspectorDrawerOpen = false;
   if (carouselBar) carouselBar.hidden = true;
-  document.body.classList.remove('is-carousel-active', 'is-drawer-open');
+  document.body.classList.remove('is-carousel-active', 'is-drawer-open', 'is-workbench-open');
   if (carouselSpecsBtn) carouselSpecsBtn.classList.remove('is-active');
 }
 
@@ -706,6 +735,10 @@ function setInspectorDrawerOpen(open, baseDisc = null, isSwitching = false) {
   cancelActiveScrambles();
   isInspectorDrawerOpen = Boolean(open);
   document.body.classList.toggle('is-drawer-open', isInspectorDrawerOpen);
+  document.body.classList.toggle(
+    'is-workbench-open',
+    isInspectorDrawerOpen && currentDisciplineIndex !== -1
+  );
   if (carouselSpecsBtn) {
     carouselSpecsBtn.classList.toggle('is-active', isInspectorDrawerOpen);
   }
@@ -719,14 +752,15 @@ function setInspectorDrawerOpen(open, baseDisc = null, isSwitching = false) {
     baseDisc || (currentDisciplineIndex !== -1 ? DISCIPLINES[currentDisciplineIndex] : null);
   if (!targetDisc) return;
 
-  const revealDelay = isSwitching ? 190 : 80;
+  const revealDelay = isSwitching ? 220 : 140;
   if (isSwitching) {
     inspector.classList.remove('is-hud-wiping');
   }
 
   hudSyncTimer = setTimeout(() => {
     populateInspectorContent(targetDisc, true);
-    inspector.scrollTop = 0;
+    const bodyEl = inspector.querySelector('.wb-monitor__body');
+    if (bodyEl) bodyEl.scrollTop = 0;
     inspector.classList.remove('is-hud-wiping');
     void inspector.offsetWidth;
     inspector.classList.add('is-open', 'is-hud-wiping');
@@ -740,8 +774,8 @@ function openDisciplineInspector(id, options = {}) {
   if (isUplinkOpen) closeUplinkSection(false);
   if (isDeckOpen) closeSystemDeck(false);
 
-  const wasInCarousel = currentDisciplineIndex !== -1;
-  const isSwitching = wasInCarousel && currentDisciplineIndex !== idx;
+  const wasInWorkbench = currentDisciplineIndex !== -1;
+  const isSwitching = wasInWorkbench && currentDisciplineIndex !== idx;
   let direction = options.direction;
   if (typeof direction !== 'number' && isSwitching) {
     direction = idx > currentDisciplineIndex ? 1 : -1;
@@ -755,16 +789,9 @@ function openDisciplineInspector(id, options = {}) {
 
   scene.focusDiscipline(id, { direction });
 
-  const shouldOpenDrawer =
-    typeof options.openDrawer === 'boolean'
-      ? options.openDrawer
-      : wasInCarousel
-      ? isInspectorDrawerOpen
-      : true;
-
-  isInspectorDrawerOpen = shouldOpenDrawer;
+  isInspectorDrawerOpen = true;
   syncCarouselBarUI(idx);
-  setInspectorDrawerOpen(shouldOpenDrawer, baseDisc, isSwitching);
+  setInspectorDrawerOpen(true, baseDisc, isSwitching);
 }
 
 function closeDisciplineInspector(resetCamera = true) {
@@ -996,25 +1023,14 @@ function handleCanvasActivate(clientX, clientY) {
     }
     return;
   }
+  if (hit && hit.type === 'about-portal') {
+    hologramAudio.playClick();
+    openUplinkSection();
+    return;
+  }
   if (hit && hit.type === 'discipline') {
     hologramAudio.playClick();
-    const activeDisc =
-      currentDisciplineIndex !== -1 ? DISCIPLINES[currentDisciplineIndex] : null;
-    if (activeDisc && activeDisc.id === hit.id) {
-      // Clicking the already-centered 3D module toggles its DETAILS // SPECS drawer!
-      setInspectorDrawerOpen(!isInspectorDrawerOpen, activeDisc, false);
-    } else {
-      openDisciplineInspector(hit.id, {
-        openDrawer: currentDisciplineIndex === -1 ? false : isInspectorDrawerOpen
-      });
-    }
-  } else if (currentDisciplineIndex !== -1) {
-    hologramAudio.playClick();
-    if (isInspectorDrawerOpen) {
-      setInspectorDrawerOpen(false);
-    } else {
-      closeDisciplineInspector(true);
-    }
+    openDisciplineInspector(hit.id, { direction: 1, openDrawer: true });
   }
 }
 
@@ -1046,14 +1062,34 @@ canvas.addEventListener('click', (e) => {
 
 inspectorClose.addEventListener('click', () => {
   hologramAudio.playClick();
-  setInspectorDrawerOpen(false);
+  closeDisciplineInspector(true);
 });
 if (inspectorCloseMobile) {
   inspectorCloseMobile.addEventListener('click', () => {
     hologramAudio.playClick();
-    setInspectorDrawerOpen(false);
+    closeDisciplineInspector(true);
   });
 }
+
+wbPills.forEach((pill) => {
+  pill.addEventListener('click', () => {
+    const target = pill.dataset.wbTarget;
+    if (!target) return;
+    hologramAudio.playClick();
+    if (target === 'uplink') {
+      openUplinkSection();
+    } else {
+      const targetIdx = DISCIPLINES.findIndex((d) => d.id === target);
+      const dir =
+        currentDisciplineIndex !== -1 && targetIdx !== -1
+          ? targetIdx >= currentDisciplineIndex
+            ? 1
+            : -1
+          : 1;
+      openDisciplineInspector(target, { direction: dir, openDrawer: true });
+    }
+  });
+});
 videoModalClose.addEventListener('click', () => {
   hologramAudio.playClick();
   closeVideoModal();
@@ -1122,13 +1158,13 @@ enterBtn.addEventListener('click', () => {
   hologramAudio.enableOnSystemEntry();
   syncAudioHudUI();
   hologramAudio.playClick();
-  // Enter V2 3D Console Carousel cleanly on MOD-01 with Mário holographed into background-left!
-  openDisciplineInspector(DISCIPLINES[0].id, { direction: 1, openDrawer: false });
+  // Travel straight from the Central Lab to Workbench 01 (MOD-01 // MECH)!
+  openDisciplineInspector(DISCIPLINES[0].id, { direction: 1, openDrawer: true });
 });
 
 scrollCue.addEventListener('click', () => {
   hologramAudio.playClick();
-  openDisciplineInspector(DISCIPLINES[0].id, { direction: 1, openDrawer: false });
+  openDisciplineInspector(DISCIPLINES[0].id, { direction: 1, openDrawer: true });
 });
 
 deckBackBtn.addEventListener('click', () => {
@@ -1164,25 +1200,14 @@ window.addEventListener(
     ) {
       return;
     }
-    // Allow natural scrolling inside the Inspector Drawer when it is open
-    if (e.target instanceof Element && e.target.closest('.inspector-drawer')) {
-      return;
-    }
-
+    // Inside decoupled Workbench Mode, keep scrolling dedicated to reading the monitor dossier!
     if (currentDisciplineIndex !== -1) {
-      if (Math.abs(e.deltaY) > 26) {
-        wheelLock = true;
-        const dir = e.deltaY > 0 ? 1 : -1;
-        const nextIdx = (currentDisciplineIndex + dir + DISCIPLINES.length) % DISCIPLINES.length;
-        openDisciplineInspector(DISCIPLINES[nextIdx].id, { direction: dir });
-        setTimeout(() => (wheelLock = false), 560);
-      }
       return;
     }
 
     if (!isDeckOpen && currentDisciplineIndex === -1 && e.deltaY > 36) {
       wheelLock = true;
-      openDisciplineInspector(DISCIPLINES[0].id, { direction: 1, openDrawer: false });
+      openDisciplineInspector(DISCIPLINES[0].id, { direction: 1, openDrawer: true });
       setTimeout(() => (wheelLock = false), 850);
     } else if (isDeckOpen && systemDeck.scrollTop <= 0 && e.deltaY < -40) {
       wheelLock = true;
@@ -1256,8 +1281,6 @@ window.addEventListener('keydown', (e) => {
       closeUplinkSection(true);
     } else if (isDeckOpen) {
       closeSystemDeck(true);
-    } else if (currentDisciplineIndex !== -1 && isInspectorDrawerOpen) {
-      setInspectorDrawerOpen(false);
     } else if (currentDisciplineIndex !== -1) {
       closeDisciplineInspector(true);
     }
@@ -1271,19 +1294,19 @@ window.addEventListener('keydown', (e) => {
   if (modalBlocking) return;
 
   if (isUplinkOpen && e.key === 'ArrowLeft') {
-    openDisciplineInspector(DISCIPLINES[DISCIPLINES.length - 1].id, { direction: -1 });
+    openDisciplineInspector(DISCIPLINES[DISCIPLINES.length - 1].id, { direction: -1, openDrawer: true });
   } else if (currentDisciplineIndex !== -1 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
     if (e.key === 'ArrowRight' && currentDisciplineIndex === DISCIPLINES.length - 1) {
       openUplinkSection();
     } else {
       const dir = e.key === 'ArrowRight' ? 1 : -1;
       const nextIdx = (currentDisciplineIndex + dir + DISCIPLINES.length) % DISCIPLINES.length;
-      openDisciplineInspector(DISCIPLINES[nextIdx].id, { direction: dir });
+      openDisciplineInspector(DISCIPLINES[nextIdx].id, { direction: dir, openDrawer: true });
     }
-  } else if (['1', '2', '3', '4'].includes(e.key)) {
+  } else if (['1', '2', '3'].includes(e.key)) {
     const disc = DISCIPLINES[Number(e.key) - 1];
-    if (disc) openDisciplineInspector(disc.id);
-  } else if (e.key === '5') {
+    if (disc) openDisciplineInspector(disc.id, { direction: 1, openDrawer: true });
+  } else if (e.key === '4') {
     openUplinkSection();
   }
 });
@@ -1306,7 +1329,11 @@ scene
   })
   .then(() => {
     isBootReady = true;
-    scene.updatePanelLanguage(t().disciplines);
+    scene.updatePanelLanguage(t().disciplines, {
+      code: 'MOD-04 // PROFILE',
+      title: t().aboutPortalTitle || 'About Me',
+      subtitle: t().aboutPortalSub || 'Mário Carneiro e Silva · LinkedIn & XING'
+    });
     preloaderLoader.hidden = true;
     preloader.classList.add('is-flag-ready');
     bootActions.hidden = false;

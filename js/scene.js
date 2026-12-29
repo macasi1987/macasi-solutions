@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { DISCIPLINES } from './data.js?v=3.0';
+import { DISCIPLINES, ABOUT_PORTAL_CARD } from './data.js?v=3.3';
 import {
   hologramVertexShader,
   hologramFragmentShader,
@@ -20,7 +20,7 @@ import {
   uplinkCoreFragmentShader,
   flagHoloVertexShader,
   flagHoloFragmentShader
-} from './shaders.js?v=3.0';
+} from './shaders.js?v=3.1';
 
 /**
  * Draws crisp high-DPI canvas textures for the 3 freestanding 3D Hologram Flags:
@@ -401,7 +401,7 @@ function buildSwipeParticleBurst(count = 2400) {
 }
 
 /**
- * Builds true 3D extruded holographic sculptures for MOD-05 // UPLINK:
+ * Builds true 3D extruded holographic sculptures for MOD-04 // ABOUT ME:
  * LinkedIn ("in") & XING (asymmetric twin chevrons) — completely freestanding
  * with ZERO box behind them, glowing 3D bevels, CAD wireframe edges, orbital
  * rings, and interactive cursor force-field particle clouds!
@@ -861,6 +861,56 @@ function buildLabPortalDoors() {
     seamBar,
     seamMat
   };
+}
+
+/**
+ * Draws an aspect-matched 4:3 card artwork for the 4th Console Lamp
+ * ("MOD-04 // PROFILE — About Me"), reusing Mario's sharp portrait without stretching.
+ */
+function createAboutPortalArtCanvas(portraitImg) {
+  const w = 1024;
+  const h = 768;
+  const cvs = document.createElement('canvas');
+  cvs.width = w;
+  cvs.height = h;
+  const ctx = cvs.getContext('2d');
+
+  // Deep obsidian-cyan vault radial gradient background
+  const bg = ctx.createRadialGradient(w * 0.5, h * 0.44, 60, w * 0.5, h * 0.5, w * 0.62);
+  bg.addColorStop(0.0, '#10263b');
+  bg.addColorStop(0.58, '#071220');
+  bg.addColorStop(1.0, '#040911');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle concentric gold/cyan calibration arcs behind portrait
+  ctx.save();
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.24)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(w * 0.5, h * 0.5, 250, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+  ctx.setLineDash([12, 10]);
+  ctx.beginPath();
+  ctx.arc(w * 0.5, h * 0.5, 292, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Fit portrait cleanly top-aligned preserving exact native aspect ratio
+  if (portraitImg && portraitImg.width && portraitImg.height) {
+    const imgAspect = portraitImg.width / portraitImg.height;
+    const drawH = h * 0.88;
+    const drawW = drawH * imgAspect;
+    const dx = (w - drawW) * 0.5;
+    const dy = h * 0.08;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.drawImage(portraitImg, dx, dy, drawW, drawH);
+    ctx.restore();
+  }
+
+  return cvs;
 }
 
 /**
@@ -1657,11 +1707,14 @@ export class WorkshopScene {
     this.baseCameraPos = new THREE.Vector3(0, 0.05, 7.6);
     this.cameraTarget = new THREE.Vector3(0, 0, 0);
     this.activeDisciplineId = null;
+    this.activeWbId = null;
     this.hoveredFrame = null;
     this.isWorkshopEntered = false;
 
     this.frames = [];
     this.frameHitMeshes = [];
+    this.wbMeshes = {};
+    this.aboutPortalFrame = null;
 
     this._initRendererAndCamera();
     this._initLighting();
@@ -1718,7 +1771,8 @@ export class WorkshopScene {
     const assetUrls = [
       './public/assets/bg-dark-console-lab.jpg',
       './public/assets/mario-hologram.jpg',
-      ...DISCIPLINES.map((d) => d.image)
+      ...DISCIPLINES.map((d) => d.image),
+      ...DISCIPLINES.map((d) => d.workbenchBg)
     ];
 
     let loadedCount = 0;
@@ -1738,16 +1792,19 @@ export class WorkshopScene {
         );
       });
 
-    const [bgTex, holoTex, ...frameTextures] = await Promise.all(
-      assetUrls.map(loadTex)
-    );
+    const loadedTextures = await Promise.all(assetUrls.map(loadTex));
+    const bgTex = loadedTextures[0];
+    const holoTex = loadedTextures[1];
+    const discCount = DISCIPLINES.length;
+    const frameTextures = loadedTextures.slice(2, 2 + discCount);
+    const wbTextures = loadedTextures.slice(2 + discCount);
 
     // Master parallax stage container
     this.stageGroup = new THREE.Group();
     this.scene.add(this.stageGroup);
 
     // ----------------------------------------------------------------------
-    // LAYER 0: Deep Dark Console Lab Backdrop (softened translucency so holograms & HUD islands pop!)
+    // LAYER 0: Deep Dark Console Lab Backdrop (softened translucency so holograms pop!)
     // ----------------------------------------------------------------------
     const bgGeo = new THREE.PlaneGeometry(18.5, 10.4);
     const bgMat = new THREE.MeshBasicMaterial({
@@ -1759,6 +1816,24 @@ export class WorkshopScene {
     this.bgMesh = new THREE.Mesh(bgGeo, bgMat);
     this.bgMesh.position.set(0, 0, -3.2);
     this.stageGroup.add(this.bgMesh);
+
+    // ----------------------------------------------------------------------
+    // LAYER 0B: Dedicated Decoupled Workbench Room Backdrops (slide in sideways!)
+    // ----------------------------------------------------------------------
+    DISCIPLINES.forEach((disc, i) => {
+      const wbMat = new THREE.MeshBasicMaterial({
+        map: wbTextures[i],
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false
+      });
+      const wbMesh = new THREE.Mesh(new THREE.PlaneGeometry(18.5, 10.4), wbMat);
+      wbMesh.position.set(0, 0, -2.6);
+      wbMesh.visible = false;
+      wbMesh.renderOrder = 2;
+      this.stageGroup.add(wbMesh);
+      this.wbMeshes[disc.id] = wbMesh;
+    });
 
     // V1 hidden centerGroup / typoMesh / baseRings omitted in V2 (saves 581 KB payload + ~18 MB VRAM!)
     this.centerGroup = null;
@@ -1860,6 +1935,92 @@ export class WorkshopScene {
         isThrowing: false
       });
     });
+
+    // Dedicated 4th Emitter Portal on Lamp 4 ("MOD-04 // ABOUT ME" — balances all 5 lamps!)
+    {
+      const ap = ABOUT_PORTAL_CARD;
+      const apGroup = new THREE.Group();
+      apGroup.position.set(ap.position.x, ap.position.y, ap.position.z);
+      apGroup.rotation.set(ap.rotation.x, ap.rotation.y, ap.rotation.z);
+
+      const apArtCvs = createAboutPortalArtCanvas(holoTex.image);
+      const apArtTex = new THREE.CanvasTexture(apArtCvs);
+      apArtTex.colorSpace = THREE.SRGBColorSpace;
+      apArtTex.anisotropy = 8;
+
+      const apArtMat = new THREE.ShaderMaterial({
+        vertexShader: frameArtVertexShader,
+        fragmentShader: frameArtFragmentShader,
+        transparent: true,
+        uniforms: {
+          uTexture: { value: apArtTex },
+          uTime: { value: 0 },
+          uHover: { value: 0 },
+          uSelected: { value: 0 },
+          uAccent: { value: new THREE.Color(ap.accent) },
+          uDim: { value: 0 },
+          uScanProgress: { value: 1.38 },
+          uDissolve: { value: 0 }
+        }
+      });
+
+      const apArtMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(ap.size.w, ap.size.h),
+        apArtMat
+      );
+      apArtMesh.userData.disciplineId = ap.id;
+      apArtMesh.userData.isAboutPortal = true;
+      apGroup.add(apArtMesh);
+
+      const apBezel = buildTechFrameBezel(ap.size.w, ap.size.h, {
+        border: 0.045,
+        depth: 0.045,
+        accentHex: ap.accent,
+        secondaryHex: ap.accentSecondary
+      });
+      apGroup.add(apBezel.group);
+
+      const apHudCvs = createLoftGlassHudCanvas(ap);
+      const apHudTex = new THREE.CanvasTexture(apHudCvs);
+      apHudTex.colorSpace = THREE.SRGBColorSpace;
+      apHudTex.anisotropy = 8;
+      const apHudMat = new THREE.MeshBasicMaterial({
+        map: apHudTex,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.96
+      });
+      const apHudMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(ap.size.w, ap.size.h),
+        apHudMat
+      );
+      apHudMesh.position.z = 0.032;
+      apHudMesh.renderOrder = 15;
+      apGroup.add(apHudMesh);
+
+      const apBeam = buildConsoleBeamCone(ap.size.w, ap.accent);
+      apBeam.mesh.position.set(0, -ap.size.h * 0.5 - 0.46, -0.02);
+      apGroup.add(apBeam.mesh);
+
+      apGroup.scale.setScalar(0.86);
+      this.stageGroup.add(apGroup);
+      this.frameHitMeshes.push(apArtMesh);
+
+      this.aboutPortalFrame = {
+        id: ap.id,
+        data: ap,
+        group: apGroup,
+        artMesh: apArtMesh,
+        artMat: apArtMat,
+        bezel: apBezel,
+        hudOverlayMat: apHudMat,
+        beamCone: apBeam,
+        basePos: new THREE.Vector3(ap.position.x, ap.position.y, ap.position.z),
+        baseRot: new THREE.Euler(ap.rotation.x, ap.rotation.y, ap.rotation.z),
+        responsiveScale: 1.0,
+        floatPhase: 5.05
+      };
+    }
 
     // Swipe-throw dissolve sand particle system shared across section transitions
     this.swipeBurst = buildSwipeParticleBurst(4200);
@@ -2003,6 +2164,9 @@ export class WorkshopScene {
     this.frames.forEach((f) => {
       f.group.visible = false;
     });
+    if (this.aboutPortalFrame) {
+      this.aboutPortalFrame.group.visible = false;
+    }
 
     // Fit camera cleanly to current viewport aspect
     this._updateResponsiveCamera();
@@ -2038,20 +2202,31 @@ export class WorkshopScene {
   /**
    * Re-draws the 3D glass panel headers in the active language (DE / EN / PT).
    */
-  updatePanelLanguage(localizedMap) {
-    if (!this.frames || !localizedMap) return;
-    this.frames.forEach((f) => {
-      const loc = localizedMap[f.id];
-      if (!loc || !f.hudOverlayMat) return;
-      const cvs = createLoftGlassHudCanvas(f.data, loc);
-      const oldTex = f.hudOverlayMat.map;
+  updatePanelLanguage(localizedMap, aboutLoc = null) {
+    if (this.frames && localizedMap) {
+      this.frames.forEach((f) => {
+        const loc = localizedMap[f.id];
+        if (!loc || !f.hudOverlayMat) return;
+        const cvs = createLoftGlassHudCanvas(f.data, loc);
+        const oldTex = f.hudOverlayMat.map;
+        const newTex = new THREE.CanvasTexture(cvs);
+        newTex.colorSpace = THREE.SRGBColorSpace;
+        newTex.anisotropy = 8;
+        f.hudOverlayMat.map = newTex;
+        f.hudOverlayMat.needsUpdate = true;
+        if (oldTex) oldTex.dispose();
+      });
+    }
+    if (this.aboutPortalFrame && aboutLoc) {
+      const cvs = createLoftGlassHudCanvas(this.aboutPortalFrame.data, aboutLoc);
+      const oldTex = this.aboutPortalFrame.hudOverlayMat.map;
       const newTex = new THREE.CanvasTexture(cvs);
       newTex.colorSpace = THREE.SRGBColorSpace;
       newTex.anisotropy = 8;
-      f.hudOverlayMat.map = newTex;
-      f.hudOverlayMat.needsUpdate = true;
+      this.aboutPortalFrame.hudOverlayMat.map = newTex;
+      this.aboutPortalFrame.hudOverlayMat.needsUpdate = true;
       if (oldTex) oldTex.dispose();
-    });
+    }
   }
 
   /**
@@ -2113,6 +2288,10 @@ export class WorkshopScene {
             const targetS = f.responsiveScale || 1;
             f.group.scale.set(targetS * 0.85, 0.05, targetS);
           });
+          if (this.aboutPortalFrame) {
+            const apS = this.aboutPortalFrame.responsiveScale || 1;
+            this.aboutPortalFrame.group.scale.set(apS * 0.85, 0.05, apS);
+          }
         },
         null,
         0.72
@@ -2191,6 +2370,14 @@ export class WorkshopScene {
         1.1 + idx * 0.08
       );
     });
+    if (this.aboutPortalFrame) {
+      const apS = this.aboutPortalFrame.responsiveScale || 1;
+      tl.to(
+        this.aboutPortalFrame.group.scale,
+        { x: apS, y: apS, z: apS, duration: 1.1, ease: 'expo.out' },
+        1.1 + this.frames.length * 0.08
+      );
+    }
 
     // 5. Coalesce Mário's hologram right out of the center console emitter lamp!
     tl.to(
@@ -2256,7 +2443,7 @@ export class WorkshopScene {
   }
 
   /**
-   * Restores Loft Lab V2 stage meshes (keeping V1 dark centerGroup & typoMesh hidden).
+   * Restores Loft Lab Central Console stage meshes and hides decoupled workbench bays.
    */
   _restoreHeroStage() {
     if (this.typoMesh) this.typoMesh.visible = false;
@@ -2266,10 +2453,21 @@ export class WorkshopScene {
     this.frames.forEach((f) => {
       f.group.visible = true;
     });
+    if (this.aboutPortalFrame) {
+      this.aboutPortalFrame.group.visible = true;
+    }
+    if (this.wbMeshes) {
+      Object.values(this.wbMeshes).forEach((m) => {
+        gsap.killTweensOf(m.position);
+        gsap.killTweensOf(m.material);
+        m.material.opacity = 0;
+        m.visible = false;
+      });
+    }
   }
 
   /**
-   * Hides the freestanding 3D Uplink holograms smoothly when leaving MOD-05.
+   * Hides the freestanding 3D Uplink holograms smoothly when leaving MOD-04.
    */
   _hideUplinkHolograms(tl) {
     this._restoreHeroStage();
@@ -2295,22 +2493,20 @@ export class WorkshopScene {
   }
 
   /**
-   * LOFT LAB V2 INTERACTIVE 3D CONSOLE CAROUSEL + BACKGROUND HOLOGRAM MODE:
-   * - Active module smoothly rotates into CENTER STAGE above the main emitter
-   *   with a glowing golden-cyan orbital ring + bottom-to-top Cyan Laser Scan!
-   * - Mário's hologram smoothly glides & holographs into BACKGROUND-LEFT
-   *   (uBgHolo: 1.0, translucent lab hologram behind the active module — Image 2!)
-   * - Remaining 3 modules arrange around the curved console amphitheater arc!
+   * DECOUPLED WORKBENCH ROOM TRAVEL:
+   * Completely hides the Startseite console, Mário's hologram, and floating panels,
+   * and slides smoothly through the lab to the selected category's dedicated
+   * Workbench Bay backdrop where the central wall-projected monitor activates!
    */
   focusDiscipline(disciplineId, options = {}) {
-    const targetIdx = this.frames.findIndex((f) => f.id === disciplineId);
-    if (targetIdx === -1) return;
-    const target = this.frames[targetIdx];
+    const targetMesh = this.wbMeshes[disciplineId];
+    if (!targetMesh) return;
 
-    const prevId = this.activeDisciplineId;
+    const prevId = this.activeWbId || this.activeDisciplineId;
+    const prevMesh = prevId && prevId !== disciplineId ? this.wbMeshes[prevId] : null;
     const prevFrame =
-      prevId && prevId !== disciplineId
-        ? this.frames.find((f) => f.id === prevId)
+      !this.activeWbId && disciplineId
+        ? this.frames.find((f) => f.id === disciplineId)
         : null;
 
     if (this.transitionTl) {
@@ -2320,17 +2516,24 @@ export class WorkshopScene {
     gsap.killTweensOf(this.cameraTarget);
     gsap.killTweensOf(this.hologramGroup.position);
     gsap.killTweensOf(this.hologramGroup.scale);
-    this.frames.forEach((f) => {
-      gsap.killTweensOf(f.group.position);
-      gsap.killTweensOf(f.group.rotation);
-      gsap.killTweensOf(f.group.scale);
-      gsap.killTweensOf(f.artMat.uniforms.uScanProgress);
-      f.laserBar.group.visible = false;
+    if (this.bgMesh) {
+      gsap.killTweensOf(this.bgMesh.position);
+      gsap.killTweensOf(this.bgMesh.material);
+    }
+    Object.values(this.wbMeshes).forEach((m) => {
+      if (m !== prevMesh && m !== targetMesh) {
+        gsap.killTweensOf(m.position);
+        gsap.killTweensOf(m.material);
+        m.material.opacity = 0;
+        m.visible = false;
+      }
     });
     if (this.labDoors) this.labDoors.group.visible = false;
 
     this.activeDisciplineId = disciplineId;
-    this.isWorkshopEntered = false;
+    this.activeWbId = disciplineId;
+    this.hoveredFrame = null;
+    this.isWorkshopEntered = true;
     this.isCameraTransitioning = true;
 
     let throwDir = -1;
@@ -2344,181 +2547,115 @@ export class WorkshopScene {
       }
     });
     this.transitionTl = tl;
-    this._hideUplinkHolograms(tl);
+
+    // Cleanly fade out Uplink logos if navigating directly from About Me
+    if (this.isUplinkActive && this.uplinkGroup) {
+      this.isUplinkActive = false;
+      this.hoveredUplink = null;
+      this.uplinkHolograms.forEach((h) => {
+        tl.to(h.particleMat.uniforms.uOpacity, { value: 0, duration: 0.25 }, 0);
+        tl.to(h.corePlaneMat.uniforms.uOpacity, { value: 0, duration: 0.25 }, 0);
+        tl.to([h.coreMat, h.edgeMat, h.ringA.material, h.ringB.material], { opacity: 0, duration: 0.25 }, 0);
+      });
+      tl.call(
+        () => {
+          if (!this.isUplinkActive) this.uplinkGroup.visible = false;
+        },
+        null,
+        0.28
+      );
+    }
 
     if (prevFrame) {
       this._triggerSwipeBurst(prevFrame, throwDir);
     }
     if (this.callbacks.onSwipeThrow) this.callbacks.onSwipeThrow(throwDir);
 
-    const aspect = this.width / this.height;
-    const isPortrait = aspect < 0.85;
-    const isMobile = this.width < 860;
-    const baseS = target.responsiveScale || 1;
-
-    // 1. Frame camera slightly closer on the curved Console stage (exact frustum fit on smartphones!)
-    const focusCamZ = isPortrait ? this.baseCameraPos.z - 0.35 : this.baseCameraPos.z - 0.55;
-    const focusCamY = isMobile ? 0.32 : 0.14;
-    const visibleHalfW = (focusCamZ - 0.65) * Math.tan(THREE.MathUtils.degToRad(21)) * aspect;
-
-    // Soften backdrop slightly further during module inspection so HUD islands & active module shine cleanly
-    if (this.bgMesh) {
-      tl.to(this.bgMesh.material, { opacity: 0.42, duration: 0.72, ease: 'power2.out' }, 0);
+    // 1. Fade & hide Startseite Console Lab, Mário center hologram & all 4 floating cards
+    if (this.bgMesh && this.bgMesh.visible) {
+      tl.to(this.bgMesh.material, { opacity: 0, duration: 0.36, ease: 'power2.in' }, 0);
+      tl.call(
+        () => {
+          if (this.activeWbId) this.bgMesh.visible = false;
+        },
+        null,
+        0.38
+      );
+    }
+    this.frames.forEach((f) => {
+      f.laserBar.group.visible = false;
+      f.group.visible = false;
+    });
+    if (this.aboutPortalFrame) {
+      this.aboutPortalFrame.group.visible = false;
+    }
+    if (this.hologramGroup) {
+      this.hologramGroup.visible = false;
     }
 
+    // 2. Slide outgoing Workbench Bay sideways out of the frame
+    const slideDist = 14.5;
+    if (prevMesh) {
+      gsap.killTweensOf(prevMesh.position);
+      gsap.killTweensOf(prevMesh.material);
+      tl.to(prevMesh.position, { x: throwDir * slideDist, duration: 0.72, ease: 'power3.inOut' }, 0);
+      tl.to(prevMesh.material, { opacity: 0.0, duration: 0.56, ease: 'power2.in' }, 0.06);
+      tl.call(
+        () => {
+          if (this.activeWbId !== prevId) prevMesh.visible = false;
+        },
+        null,
+        0.74
+      );
+    }
+
+    // 3. Slide incoming dedicated Workbench Bay smoothly into view
+    gsap.killTweensOf(targetMesh.position);
+    gsap.killTweensOf(targetMesh.material);
+    targetMesh.visible = true;
+    targetMesh.position.set(prevMesh ? -throwDir * slideDist : 0, 0, -2.6);
+    targetMesh.material.opacity = 0.0;
+
+    tl.to(
+      targetMesh.position,
+      { x: 0, y: 0, z: -2.6, duration: prevMesh ? 0.82 : 0.72, ease: 'power3.out' },
+      prevMesh ? 0.04 : 0.0
+    );
+    tl.to(
+      targetMesh.material,
+      { opacity: 0.94, duration: 0.68, ease: 'power2.out' },
+      0.06
+    );
+
+    // 4. Subtle spatial camera walk-over & settle facing the Workbench wall
+    const wbCamZ = Math.max(6.4, this.baseCameraPos.z - 0.18);
+    this.camera.position.x = -throwDir * (prevMesh ? 0.85 : 0.45);
     tl.to(
       this.camera.position,
-      { x: 0, y: focusCamY, z: focusCamZ, duration: 0.9, ease: 'power3.inOut' },
+      { x: 0, y: 0.04, z: wbCamZ, duration: 0.92, ease: 'power3.out' },
       0
     );
     tl.to(
       this.cameraTarget,
-      { x: 0, y: isMobile ? 0.26 : 0.12, z: 0.35, duration: 0.9, ease: 'power3.inOut' },
+      { x: 0, y: 0.02, z: -2.6, duration: 0.9, ease: 'power3.out' },
       0
     );
 
-    // 2. HOLOGRAPH MÁRIO SMOOTHLY INTO BACKGROUND-LEFT (exact Image 2 composition!)
-    const bgMarioX = isPortrait ? -Math.min(1.05, visibleHalfW * 0.45) : -2.25;
-    const bgMarioY = isPortrait ? 1.48 : 0.22;
-    const bgMarioZ = -0.32;
-    const bgMarioScale = isPortrait ? Math.min(0.54, visibleHalfW * 0.26) : 0.82;
-
-    this.hologramTargetPos = { x: bgMarioX, y: bgMarioY, z: bgMarioZ };
-    tl.to(
-      this.hologramGroup.position,
-      { x: bgMarioX, y: bgMarioY, z: bgMarioZ, duration: 0.95, ease: 'power3.inOut' },
-      0.04
-    );
-    tl.to(
-      this.hologramGroup.scale,
-      { x: bgMarioScale, y: bgMarioScale, z: bgMarioScale, duration: 0.95, ease: 'power3.inOut' },
-      0.04
-    );
-    tl.to(this.hologramMat.uniforms.uBgHolo, { value: 1.0, duration: 0.72, ease: 'power2.out' }, 0.08);
-    tl.to(this.hologramMat.uniforms.uOpacity, { value: 0.94, duration: 0.6 }, 0.08);
-    tl.to(this.hologramParticleMat.uniforms.uDisperse, { value: 0.0, duration: 0.6 }, 0.08);
-    tl.to(this.hologramParticleMat.uniforms.uOpacity, { value: 0.65, duration: 0.6 }, 0.08);
-
-    // 3. ROTATE ALL 4 PANELS INTO THE 3D CURVED CONSOLE CAROUSEL SLOTS
-    //    (Active panel aligns directly over the central console lamp; wings stay over the side lamps!)
-    const total = this.frames.length;
-    const portraitActiveScale = Math.min(0.84, (visibleHalfW * 1.72) / 2.28);
-    const slots = isPortrait
-      ? [
-          { x: 0.0, y: 0.46, z: 0.95, rotY: 0.0, scale: portraitActiveScale, dim: 0 },        // 0: Active Center
-          { x: visibleHalfW * 1.15, y: 0.28, z: -0.35, rotY: -0.28, scale: portraitActiveScale * 0.58, dim: 1 },
-          { x: visibleHalfW * 1.85, y: 0.16, z: -0.85, rotY: -0.38, scale: portraitActiveScale * 0.45, dim: 1 },
-          { x: -visibleHalfW * 1.15, y: 0.28, z: -0.35, rotY: 0.28, scale: portraitActiveScale * 0.58, dim: 1 }
-        ]
-      : [
-          { x: 0.0, y: 0.22, z: 0.72, rotY: 0.0, scale: 1.18 * baseS, dim: 0 },    // 0: Active over Center Lamp
-          { x: 2.38, y: 0.12, z: -0.35, rotY: -0.16, scale: 0.88 * baseS, dim: 1 }, // 1: Mid-Right Lamp
-          { x: 4.48, y: 0.06, z: 0.30, rotY: -0.26, scale: 0.88 * baseS, dim: 1 },  // 2: Far-Right Lamp
-          { x: -4.42, y: 0.06, z: 0.30, rotY: 0.26, scale: 0.88 * baseS, dim: 1 }   // 3: Far-Left Lamp
-        ];
-
-    this.frames.forEach((f, idx) => {
-      const rel = (idx - targetIdx + total) % total;
-      const slot = slots[rel];
-      const isSelected = rel === 0;
-
-      f.isThrowing = true; // Temporarily let GSAP own position smoothly
-      f.carouselPos.set(slot.x, slot.y, slot.z);
-      f.carouselRot.set(0.01, slot.rotY, 0);
-
-      tl.to(
-        f.group.position,
-        {
-          x: slot.x,
-          y: slot.y,
-          z: slot.z,
-          duration: 0.88,
-          ease: 'power3.inOut',
-          onComplete: () => {
-            f.isThrowing = false;
-          }
-        },
-        0.04
-      );
-      tl.to(
-        f.group.rotation,
-        { x: 0.01, y: slot.rotY, z: 0, duration: 0.88, ease: 'power3.inOut' },
-        0.04
-      );
-      tl.to(
-        f.group.scale,
-        { x: slot.scale, y: slot.scale, z: slot.scale, duration: 0.88, ease: 'power3.inOut' },
-        0.04
-      );
-
-      tl.to(f.artMat.uniforms.uSelected, { value: isSelected ? 1 : 0, duration: 0.5 }, 0.05);
-      tl.to(f.artMat.uniforms.uDim, { value: slot.dim, duration: 0.5 }, 0.05);
-      tl.to(f.artMat.uniforms.uDissolve, { value: 0, duration: 0.25 }, 0);
-
-      // Illuminate golden-cyan equatorial halo ONLY on the active centerpiece module!
-      if (f.activeHalo) {
-        tl.to(
-          f.activeHalo.goldRing.material,
-          { opacity: isSelected ? f.activeHalo.goldRing.userData.targetOpacity : 0, duration: 0.6 },
-          0.18
-        );
-        tl.to(
-          f.activeHalo.cyanRing.material,
-          { opacity: isSelected ? f.activeHalo.cyanRing.userData.targetOpacity : 0, duration: 0.6 },
-          0.18
-        );
-      }
-    });
-
-    // 4. Bottom-to-Top Cyan Laser Scan on the newly centered active module!
-    const scanStart = 0.22;
-    const scanDur = 0.88;
-    const halfH = target.data.size.h * 0.5;
-    target.artMat.uniforms.uScanProgress.value = 0.0;
-
-    tl.to(
-      target.artMat.uniforms.uScanProgress,
-      { value: 1.38, duration: scanDur, ease: 'power2.inOut' },
-      scanStart
-    );
+    // Fire futuristic laser scan SFX as the wall monitor projects into focus
     tl.call(
       () => {
-        target.laserBar.group.visible = true;
-        target.laserBar.group.position.y = -halfH;
         if (this.callbacks.onLaserScan) this.callbacks.onLaserScan();
       },
       null,
-      scanStart
-    );
-    tl.to(
-      target.laserBar.group.position,
-      { y: halfH, duration: scanDur * 0.76, ease: 'power2.inOut' },
-      scanStart
-    );
-    tl.to(
-      [target.laserBar.coreMat, target.laserBar.haloMat],
-      {
-        keyframes: [
-          { opacity: 0.95, duration: 0.12 },
-          { opacity: 0.85, duration: scanDur * 0.54 },
-          { opacity: 0.0, duration: 0.18 }
-        ]
-      },
-      scanStart
-    );
-    tl.call(
-      () => {
-        target.laserBar.group.visible = false;
-      },
-      null,
-      scanStart + scanDur * 0.86
+      0.24
     );
   }
 
   /**
-   * Returns smoothly to the Loft Lab Startseite Overview:
-   * - All 4 glass panels glide back to their 2-left / 2-right console emitter pads
-   * - Mário's hologram glides smoothly back to center foreground (100% razor-sharp!)
+   * Returns smoothly to the Startseite Central Console Lab:
+   * - Slides out any active Workbench Bay backdrop
+   * - Restores the 3 discipline glass panels + 4th About Me portal panel on their 5 lamps
+   * - Restores Mário's hologram cleanly centered (100% razor-sharp!)
    */
   resetFocus() {
     if (this.transitionTl) {
@@ -2528,9 +2665,15 @@ export class WorkshopScene {
     gsap.killTweensOf(this.cameraTarget);
     gsap.killTweensOf(this.hologramGroup.position);
     gsap.killTweensOf(this.hologramGroup.scale);
+    if (this.bgMesh) {
+      gsap.killTweensOf(this.bgMesh.position);
+      gsap.killTweensOf(this.bgMesh.material);
+    }
     if (this.labDoors) this.labDoors.group.visible = false;
 
+    const leavingWbId = this.activeWbId;
     this.activeDisciplineId = null;
+    this.activeWbId = null;
     this.isWorkshopEntered = false;
     this.isCameraTransitioning = true;
 
@@ -2542,10 +2685,26 @@ export class WorkshopScene {
     this.transitionTl = tl;
     this._hideUplinkHolograms(tl);
 
+    if (leavingWbId && this.wbMeshes[leavingWbId]) {
+      const m = this.wbMeshes[leavingWbId];
+      gsap.killTweensOf(m.position);
+      gsap.killTweensOf(m.material);
+      tl.to(m.material, { opacity: 0.0, duration: 0.36, ease: 'power2.in' }, 0);
+      tl.call(
+        () => {
+          if (!this.activeWbId) m.visible = false;
+        },
+        null,
+        0.38
+      );
+    }
+
     if (this.callbacks.onSwipeThrow) this.callbacks.onSwipeThrow(1);
 
     if (this.bgMesh) {
-      tl.to(this.bgMesh.material, { opacity: 0.68, duration: 0.78, ease: 'power2.out' }, 0.04);
+      this.bgMesh.visible = true;
+      this.bgMesh.position.set(0, 0, -3.2);
+      tl.to(this.bgMesh.material, { opacity: 0.68, duration: 0.72, ease: 'power2.out' }, 0.04);
     }
 
     tl.to(
@@ -2554,21 +2713,22 @@ export class WorkshopScene {
         x: this.baseCameraPos.x,
         y: this.baseCameraPos.y,
         z: this.baseCameraPos.z,
-        duration: 0.95,
+        duration: 0.92,
         ease: 'power3.inOut'
       },
       0.04
     );
     tl.to(
       this.cameraTarget,
-      { x: 0, y: 0, z: 0, duration: 0.95, ease: 'power3.inOut' },
+      { x: 0, y: 0, z: 0, duration: 0.92, ease: 'power3.inOut' },
       0.04
     );
 
-    // Return all 4 holographic glass panels cleanly to their symmetrical console arc
+    // Restore all 3 discipline panels + 4th About Me portal panel over their console lamps
     this.frames.forEach((f) => {
       const targetS = f.responsiveScale || 1;
       f.isThrowing = true;
+      f.group.visible = true;
       f.laserBar.group.visible = false;
       tl.to(
         f.group.position,
@@ -2576,7 +2736,7 @@ export class WorkshopScene {
           x: f.basePos.x,
           y: f.basePos.y,
           z: f.basePos.z,
-          duration: 0.92,
+          duration: 0.85,
           ease: 'power3.inOut',
           onComplete: () => {
             f.isThrowing = false;
@@ -2586,23 +2746,32 @@ export class WorkshopScene {
       );
       tl.to(
         f.group.rotation,
-        { x: f.baseRot.x, y: f.baseRot.y, z: f.baseRot.z, duration: 0.92, ease: 'power3.inOut' },
+        { x: f.baseRot.x, y: f.baseRot.y, z: f.baseRot.z, duration: 0.85, ease: 'power3.inOut' },
         0.04
       );
       tl.to(
         f.group.scale,
-        { x: targetS, y: targetS, z: targetS, duration: 0.92, ease: 'power3.inOut' },
+        { x: targetS, y: targetS, z: targetS, duration: 0.85, ease: 'power3.inOut' },
         0.04
       );
-      tl.to(f.artMat.uniforms.uSelected, { value: 0, duration: 0.45 }, 0.06);
-      tl.to(f.artMat.uniforms.uDim, { value: 0, duration: 0.45 }, 0.06);
+      tl.to(f.artMat.uniforms.uSelected, { value: 0, duration: 0.4 }, 0.06);
+      tl.to(f.artMat.uniforms.uDim, { value: 0, duration: 0.4 }, 0.06);
       tl.to(f.artMat.uniforms.uDissolve, { value: 0, duration: 0.3 }, 0);
       tl.to(f.artMat.uniforms.uScanProgress, { value: 1.38, duration: 0.4 }, 0);
 
       if (f.activeHalo) {
-        tl.to([f.activeHalo.goldRing.material, f.activeHalo.cyanRing.material], { opacity: 0, duration: 0.4 }, 0);
+        tl.to([f.activeHalo.goldRing.material, f.activeHalo.cyanRing.material], { opacity: 0, duration: 0.35 }, 0);
       }
     });
+
+    if (this.aboutPortalFrame) {
+      const ap = this.aboutPortalFrame;
+      const apS = ap.responsiveScale || 1;
+      ap.group.visible = true;
+      tl.to(ap.group.position, { x: ap.basePos.x, y: ap.basePos.y, z: ap.basePos.z, duration: 0.85, ease: 'power3.inOut' }, 0.04);
+      tl.to(ap.group.rotation, { x: ap.baseRot.x, y: ap.baseRot.y, z: ap.baseRot.z, duration: 0.85, ease: 'power3.inOut' }, 0.04);
+      tl.to(ap.group.scale, { x: apS, y: apS, z: apS, duration: 0.85, ease: 'power3.inOut' }, 0.04);
+    }
 
     // Glide Mário's hologram smoothly back to center console emitter lamp (100% crisp rest mode!)
     const aspect = this.width / this.height;
@@ -2617,14 +2786,15 @@ export class WorkshopScene {
     this.hologramBaseY = homeY;
     this.hologramTargetPos = { x: 0, y: homeY, z: 0.65 };
 
+    this.hologramGroup.visible = true;
     tl.to(
       this.hologramGroup.position,
-      { x: 0, y: homeY, z: 0.65, duration: 0.95, ease: 'power3.inOut' },
+      { x: 0, y: homeY, z: 0.65, duration: 0.9, ease: 'power3.inOut' },
       0.06
     );
     tl.to(
       this.hologramGroup.scale,
-      { x: homeScale, y: homeScale, z: homeScale, duration: 0.95, ease: 'power3.inOut' },
+      { x: homeScale, y: homeScale, z: homeScale, duration: 0.9, ease: 'power3.inOut' },
       0.06
     );
     tl.to(this.hologramMat.uniforms.uBgHolo, { value: 0.0, duration: 0.65, ease: 'power2.out' }, 0.12);
@@ -2635,11 +2805,10 @@ export class WorkshopScene {
 
   /**
    * Dedicated cinematic camera & 3D freestanding LinkedIn + XING Hologram Stage
-   * for MOD-05 // UPLINK (ZERO boxes behind the logos!)
+   * for MOD-04 // ABOUT ME (ZERO boxes behind the logos!)
    */
   enterUplinkView() {
-    const prevId = this.activeDisciplineId;
-    const prevFrame = prevId ? this.frames.find((f) => f.id === prevId) : null;
+    const leavingWbId = this.activeWbId;
 
     if (this.transitionTl) {
       this.transitionTl.kill();
@@ -2648,6 +2817,7 @@ export class WorkshopScene {
     gsap.killTweensOf(this.cameraTarget);
 
     this.activeDisciplineId = null;
+    this.activeWbId = null;
     this.isWorkshopEntered = true;
     this.isUplinkActive = true;
     this.isCameraTransitioning = true;
@@ -2659,35 +2829,27 @@ export class WorkshopScene {
     });
     this.transitionTl = tl;
 
+    if (leavingWbId && this.wbMeshes[leavingWbId]) {
+      const m = this.wbMeshes[leavingWbId];
+      gsap.killTweensOf(m.position);
+      gsap.killTweensOf(m.material);
+      tl.to(m.material, { opacity: 0.0, duration: 0.34, ease: 'power2.in' }, 0);
+      tl.call(
+        () => {
+          if (this.isUplinkActive) m.visible = false;
+        },
+        null,
+        0.36
+      );
+    }
+
     if (this.bgMesh) {
+      this.bgMesh.visible = true;
+      this.bgMesh.position.set(0, 0, -3.2);
       tl.to(this.bgMesh.material, { opacity: 0.5, duration: 0.72, ease: 'power2.out' }, 0);
     }
 
-    if (prevFrame) {
-      prevFrame.isThrowing = true;
-      prevFrame.laserBar.group.visible = false;
-      this._triggerSwipeBurst(prevFrame, -1);
-      if (this.callbacks.onSwipeThrow) this.callbacks.onSwipeThrow(-1);
-
-      tl.to(prevFrame.artMat.uniforms.uDissolve, { value: 1.0, duration: 0.36, ease: 'power2.in' }, 0);
-      tl.to(
-        prevFrame.group.position,
-        { x: prevFrame.basePos.x - 3.2, z: -2.4, duration: 0.4, ease: 'power2.in' },
-        0
-      );
-      tl.call(
-        () => {
-          prevFrame.isThrowing = false;
-          prevFrame.group.position.copy(prevFrame.basePos);
-          prevFrame.group.rotation.copy(prevFrame.baseRot);
-          prevFrame.artMat.uniforms.uDissolve.value = 0;
-          prevFrame.artMat.uniforms.uDim.value = 1;
-          prevFrame.artMat.uniforms.uScanProgress.value = 1.38;
-        },
-        null,
-        0.48
-      );
-    } else if (this.callbacks.onSwipeThrow) {
+    if (this.callbacks.onSwipeThrow) {
       this.callbacks.onSwipeThrow(-1);
     }
 
@@ -2704,7 +2866,7 @@ export class WorkshopScene {
     gsap.killTweensOf(this.hologramGroup.position);
     gsap.killTweensOf(this.hologramGroup.scale);
 
-    // Keep Mário's razor-sharp 3D Hologram Portrait front-and-center in MOD-05 // ABOUT ME,
+    // Keep Mário's razor-sharp 3D Hologram Portrait front-and-center in MOD-04 // ABOUT ME,
     // flanked cleanly on the left by 3D LinkedIn and on the right by 3D XING!
     const aspect = this.width / this.height;
     const uplinkCamZ =
@@ -2737,18 +2899,11 @@ export class WorkshopScene {
     if (this.labDoors) this.labDoors.group.visible = false;
 
     this.frames.forEach((f) => {
-      if (prevFrame && f.id === prevFrame.id) {
-        tl.call(
-          () => {
-            if (this.isUplinkActive) f.group.visible = false;
-          },
-          null,
-          0.46
-        );
-      } else {
-        f.group.visible = false;
-      }
+      f.group.visible = false;
     });
+    if (this.aboutPortalFrame) {
+      this.aboutPortalFrame.group.visible = false;
+    }
 
     // Frame camera generously in front of Mário's central hologram + flanking LinkedIn & XING logos
     tl.to(
@@ -2794,13 +2949,18 @@ export class WorkshopScene {
   }
 
   /**
-   * Cinematic "MORE" camera fly-through into the lab core.
+   * Cinematic "GRID OVERVIEW" camera fly-through behind the overview deck.
    */
   enterSystemView() {
     this._restoreHeroStage();
+    if (this.bgMesh) {
+      this.bgMesh.visible = true;
+      gsap.to(this.bgMesh.material, { opacity: 0.68, duration: 0.6 });
+    }
     if (this.uplinkGroup) this.uplinkGroup.visible = false;
     this.isUplinkActive = false;
     this.activeDisciplineId = null;
+    this.activeWbId = null;
     this.isWorkshopEntered = true;
 
     gsap.killTweensOf(this.camera.position);
@@ -2877,7 +3037,7 @@ export class WorkshopScene {
       return;
     }
 
-    // Raycast against the 4 floating discipline frames
+    // Raycast against the 3 discipline panels + 4th About Me portal card on the Startseite
     if (!this.isWorkshopEntered) {
       const hits = this.raycaster.intersectObjects(this.frameHitMeshes, false);
       const hitDiscId = hits.length > 0 ? hits[0].object.userData.disciplineId : null;
@@ -2885,7 +3045,10 @@ export class WorkshopScene {
       if (hitDiscId !== this.hoveredFrame) {
         this.hoveredFrame = hitDiscId;
         if (this.callbacks.onFrameHover) {
-          const disc = DISCIPLINES.find((d) => d.id === hitDiscId) || null;
+          const disc =
+            hitDiscId === ABOUT_PORTAL_CARD.id
+              ? ABOUT_PORTAL_CARD
+              : DISCIPLINES.find((d) => d.id === hitDiscId) || null;
           this.callbacks.onFrameHover(disc, clientX, clientY);
         }
       } else if (hitDiscId && this.callbacks.onFrameHoverMove) {
@@ -2957,10 +3120,16 @@ export class WorkshopScene {
       this.stageGroup.updateMatrixWorld(true);
       const hits = this.raycaster.intersectObjects(this.frameHitMeshes, false);
       if (hits.length > 0) {
+        if (hits[0].object.userData.isAboutPortal) {
+          return { type: 'about-portal' };
+        }
         return { type: 'discipline', id: hits[0].object.userData.disciplineId };
       }
     }
     if (this.hoveredFrame) {
+      if (this.hoveredFrame === ABOUT_PORTAL_CARD.id) {
+        return { type: 'about-portal' };
+      }
       return { type: 'discipline', id: this.hoveredFrame };
     }
     return null;
@@ -3094,21 +3263,37 @@ export class WorkshopScene {
 
     const visibleHalfW = this.baseCameraPos.z * Math.tan(THREE.MathUtils.degToRad(21)) * aspect;
 
-    // 1b. Scale backdrop plane slightly on tall portrait phones so ZERO black letterbox bars appear
+    // 1b. Cover-scale Central Lab backdrop & all dedicated Workbench Bay backdrops (ZERO black bars!)
+    const vFovTan = Math.tan(THREE.MathUtils.degToRad(21));
     if (this.bgMesh) {
       const distToBg = this.baseCameraPos.z + 3.2;
-      const neededH = distToBg * Math.tan(THREE.MathUtils.degToRad(21)) * 2.06;
-      const bgScale = isPortrait ? Math.max(1.0, neededH / 10.4) : 1.0;
+      const neededH = distToBg * vFovTan * 2.08;
+      const neededW = neededH * aspect;
+      const bgScale = Math.max(1.0, neededH / 10.4, neededW / 18.5);
       this.bgMesh.scale.setScalar(bgScale);
     }
+    if (this.wbMeshes) {
+      const wbCamZ = Math.max(6.4, this.baseCameraPos.z - 0.18);
+      const distToWb = wbCamZ + 2.6;
+      const neededH = distToWb * vFovTan * 2.12;
+      const neededW = neededH * aspect;
+      const wbScale = Math.max(1.0, neededH / 10.4, neededW / 18.5);
+      Object.values(this.wbMeshes).forEach((m) => {
+        m.scale.setScalar(wbScale);
+      });
+    }
 
-    // 2. Adapt 4 discipline panels: exact 5-lamp alignment on Desktop/Tablet, crisp 2x2 grid on Portrait Phones!
-    if (this.frames && this.frames.length) {
-      this.frames.forEach((f, idx) => {
+    // 2. Adapt 3 discipline panels + 4th About Me portal card:
+    //    exact 5-lamp alignment on Desktop/Tablet, crisp 2x2 grid on Portrait Phones!
+    const allConsolePanels = this.aboutPortalFrame
+      ? [...this.frames, this.aboutPortalFrame]
+      : [...this.frames];
+    if (allConsolePanels.length) {
+      allConsolePanels.forEach((f, idx) => {
         const dPos = f.data.position;
         if (isPortrait) {
-          const signX = idx < 2 ? -1 : 1;
-          const isTop = idx === 0 || idx === 3;
+          const signX = idx % 2 === 0 ? -1 : 1;
+          const isTop = idx < 2;
           const colX = Math.min(1.56, visibleHalfW * 0.52);
           f.basePos.set(signX * colX, isTop ? 1.62 : -1.24, 0.0);
           f.responsiveScale = Math.min(0.56, Math.max(0.42, (visibleHalfW * 0.86) / 2.28));
@@ -3131,7 +3316,7 @@ export class WorkshopScene {
     // 3. Position Mário cleanly over the center console emitter lamp (and centered on portrait phones)
     if (this.hologramGroup) {
       this.hologramBaseY = isPortrait ? 0.16 : 0.12;
-      if (!this.activeDisciplineId && !this.isUplinkActive) {
+      if (!this.activeWbId && !this.isUplinkActive) {
         const hScale = isPortrait
           ? Math.min(0.74, Math.max(0.56, visibleHalfW * 0.34))
           : isTablet
@@ -3142,7 +3327,7 @@ export class WorkshopScene {
       }
     }
 
-    if (!this.activeDisciplineId && !this.isWorkshopEntered) {
+    if (!this.activeWbId && !this.isWorkshopEntered) {
       this.camera.position.z = this.baseCameraPos.z;
     }
 
@@ -3215,7 +3400,7 @@ export class WorkshopScene {
     // 2. Transform cursor into hologram local space for exact pixel alignment
     //    Active both on Startseite AND inside MOD-05 // ABOUT ME!
     const canInteract =
-      this.pointerActive && !this.activeDisciplineId && (!this.isWorkshopEntered || this.isUplinkActive);
+      this.pointerActive && !this.activeWbId && (!this.isWorkshopEntered || this.isUplinkActive);
 
     let hoveringPortrait = false;
     let cx = 99;
@@ -3413,8 +3598,8 @@ export class WorkshopScene {
         this.hologramMat.uniforms.uTime.value = t;
         this.hologramParticleMat.uniforms.uTime.value = t;
 
-        // Keep Hero Y synced when in Startseite mode; preserve GSAP Y in Carousel & About Me modes
-        if (!this.activeDisciplineId && !this.isUplinkActive && !this.isCameraTransitioning) {
+        // Keep Hero Y synced when in Startseite mode; preserve GSAP Y in About Me mode
+        if (!this.activeWbId && !this.isUplinkActive && !this.isCameraTransitioning) {
           this.hologramGroup.position.y = this.hologramBaseY ?? 0.12;
         }
         this.hologramGroup.rotation.y = this.smoothPointer.x * 0.065;
@@ -3479,6 +3664,34 @@ export class WorkshopScene {
           0.1
         );
       });
+
+      // Animate 4th Console Lamp "About Me" portal panel identically to discipline panels
+      if (this.aboutPortalFrame && this.aboutPortalFrame.group.visible) {
+        const ap = this.aboutPortalFrame;
+        ap.artMat.uniforms.uTime.value = t;
+        const isApHov = this.hoveredFrame === ap.id;
+        ap.artMat.uniforms.uHover.value = THREE.MathUtils.lerp(
+          ap.artMat.uniforms.uHover.value,
+          isApHov ? 1.0 : 0.0,
+          0.1
+        );
+        const bobY = Math.sin(t * 0.85 + ap.floatPhase) * 0.055;
+        const bobX = Math.cos(t * 0.62 + ap.floatPhase) * 0.02;
+        ap.group.position.x = ap.basePos.x + bobX;
+        ap.group.position.y = ap.basePos.y + bobY;
+        const zLift = isApHov ? 0.24 : 0.0;
+        ap.group.position.z = THREE.MathUtils.lerp(ap.group.position.z, ap.basePos.z + zLift, 0.1);
+        if (ap.bezel.outerRing && ap.bezel.innerArcRing) {
+          const speedMult = isApHov ? 2.2 : 1.0;
+          ap.bezel.outerRing.rotation.z -= dt * 0.12 * speedMult;
+          ap.bezel.innerArcRing.rotation.z += dt * 0.16 * speedMult;
+        }
+        ap.bezel.innerLineMat.opacity = THREE.MathUtils.lerp(
+          ap.bezel.innerLineMat.opacity,
+          isApHov ? 0.95 : 0.52,
+          0.1
+        );
+      }
 
       // Update the 3 freestanding 3D Boot Language Flags (DE / EN / PT)
       if (this.isBootFlagsActive && this.bootFlagsGroup && this.bootFlagsGroup.visible) {
@@ -3731,21 +3944,22 @@ export class WorkshopScene {
         });
       }
 
-      // Stage parallax when in Hero wide-angle mode (idle, not mid-transition or boot)
+      // Stage parallax when in Hero wide-angle mode OR inside a dedicated Workbench Bay
       if (
-        !this.activeDisciplineId &&
-        !this.isWorkshopEntered &&
         !this.isCameraTransitioning &&
-        !this.isBootFlagsActive
+        !this.isBootFlagsActive &&
+        (this.activeWbId || (!this.activeDisciplineId && !this.isWorkshopEntered))
       ) {
+        const pxAmp = this.activeWbId ? 0.24 : 0.46;
+        const pyAmp = this.activeWbId ? 0.14 : 0.28;
         this.camera.position.x = THREE.MathUtils.lerp(
           this.camera.position.x,
-          this.smoothPointer.x * 0.46,
+          this.smoothPointer.x * pxAmp,
           0.06
         );
         this.camera.position.y = THREE.MathUtils.lerp(
           this.camera.position.y,
-          0.05 + this.smoothPointer.y * 0.28,
+          0.05 + this.smoothPointer.y * pyAmp,
           0.06
         );
       }

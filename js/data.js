@@ -8,7 +8,9 @@ export const DISCIPLINES = [
     accentSecondary: '#10b981',
     statusLabel: 'OPERATIONAL',
     statusColor: '#10b981',
-    image: './public/assets/frame-maschinenbau.jpg',
+    image: './public/assets/frame-maschinenbau.jpg?v=3.3',
+    workbenchBg: './public/assets/wb-mech.jpg',
+    workbenchAccent: '#38bdf8',
     // Dark Console Lab — Far-Left Emitter Pad (exact ray-matched to bg-dark-console-lab.jpg)
     position: { x: -4.42, y: 0.04, z: 0.35 },
     rotation: { x: 0.02, y: 0.26, z: 0.0 },
@@ -52,6 +54,8 @@ export const DISCIPLINES = [
     statusLabel: 'CALIBRATED',
     statusColor: '#f59e0b',
     image: './public/assets/frame-kfz.jpg',
+    workbenchBg: './public/assets/wb-auto.jpg',
+    workbenchAccent: '#f59e0b',
     // Dark Console Lab — Mid-Left Emitter Pad (exact ray-matched to bg-dark-console-lab.jpg)
     position: { x: -2.35, y: 0.12, z: -0.35 },
     rotation: { x: 0.01, y: 0.14, z: 0.0 },
@@ -80,7 +84,9 @@ export const DISCIPLINES = [
     accentSecondary: '#10b981',
     statusLabel: 'ONLINE',
     statusColor: '#10b981',
-    image: './public/assets/frame-it.jpg',
+    image: './public/assets/frame-it.jpg?v=3.3',
+    workbenchBg: './public/assets/wb-sys.jpg',
+    workbenchAccent: '#22d3ee',
     // Dark Console Lab — Mid-Right Emitter Pad (exact ray-matched to bg-dark-console-lab.jpg)
     position: { x: 2.38, y: 0.12, z: -0.35 },
     rotation: { x: 0.01, y: -0.14, z: 0.0 },
@@ -99,34 +105,22 @@ export const DISCIPLINES = [
       'Shopfloor-IT & Maschinenanbindung (MDE-Schnittstellen) sowie konzernweite M365-Migrationen',
       'Prozessautomatisierung & Self-Hosting mit n8n, Docker, Power Automate, C# und KI-Agenten'
     ]
-  },
-  {
-    id: 'finanzen',
-    code: 'MOD-04 // FIN',
-    title: 'Finanzarchitektur & Analytik',
-    subtitle: 'Strukturierte Vermögensplanung, Risikoanalyse & Kennzahlenlogik',
-    accent: '#fbbf24',
-    accentSecondary: '#38bdf8',
-    statusLabel: 'TRACKING',
-    statusColor: '#f59e0b',
-    image: './public/assets/frame-finanzen.jpg',
-    // Dark Console Lab — Far-Right Emitter Pad (exact ray-matched to bg-dark-console-lab.jpg)
-    position: { x: 4.48, y: 0.04, z: 0.35 },
-    rotation: { x: 0.02, y: -0.26, z: 0.0 },
-    size: { w: 2.28, h: 1.70 },
-    summary:
-      'Ingenieursmäßige Präzision angewandt auf Kapital und Absicherung: Ganzheitliche Analyse von Cashflows, Risikoprofilen und langfristigem Vermögensaufbau – fundiert durch regulatorische Fachkunde und datenbasierte Modellierung.',
-    specs: [
-      { label: 'METHODIK', value: 'Daten-, Cashflow- & Kennzahlenbasiert' },
-      { label: 'FOKUS', value: 'Vorsorge, Risikoabsicherung & ETF-Portfolios' },
-      { label: 'QUALIFIKATION', value: 'IHK-Sachkunde (§ 34d GewO) / Ganzheitliche Beratung' },
-      { label: 'STATUS', value: 'TRACKING' }
-    ],
-    capabilities: [
-      'Strukturierte Lebenszyklus- und Cashflow-Planung für langfristigen Vermögensaufbau',
-      'Objektive Risiko-Rendite-Bewertung und Absicherung biometrischer sowie sachlicher Risiken',
-      'Wirtschaftlichkeits- und Szenariorechnungen (z. B. Immobilien- vs. Kapitalmarktallokation)',
-      'Komplexe Finanz- und Steuermechaniken verständlich und transparent aufbereitet'
-    ]
   }
 ];
+
+// Dedicated 4th Emitter Portal on the Startseite Console (keeps all 5 lamps balanced!)
+// Finanzen (MOD-04 // FIN) is archived cleanly in ./src/archive/finanzen-backup.js.
+export const ABOUT_PORTAL_CARD = {
+  id: 'about-portal',
+  code: 'MOD-04 // PROFILE',
+  title: 'About Me',
+  subtitle: 'Mário Carneiro e Silva · LinkedIn & XING',
+  accent: '#fbbf24',
+  accentSecondary: '#38bdf8',
+  statusLabel: 'PROFILE',
+  statusColor: '#fbbf24',
+  image: './public/assets/mario-hologram.jpg',
+  position: { x: 4.48, y: 0.04, z: 0.35 },
+  rotation: { x: 0.02, y: -0.26, z: 0.0 },
+  size: { w: 2.28, h: 1.70 }
+};
